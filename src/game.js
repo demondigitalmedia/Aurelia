@@ -897,7 +897,8 @@
     rec: null, playT: 0, afterT: 0, lines: [], snaps: [], camBlend: 0, introT: 0, done: false, peaks: [], medianPeak: 2.6,
   };
   // the same angle and flick rules as Putt League
-  var BANK = { 3: -26, 2: -16, 1: -8, 0: 0, '-1': 8, '-2': 16, '-3': 26 };
+  // release tilt per step (degrees). Dec 2026: softened from 8 / 16 / 26 so a touch of hyzer is a touch, not a hook
+  var BANK = { 3: -22, 2: -13, 1: -6, 0: 0, '-1': 6, '-2': 13, '-3': 22 };
   var CUT = { TL: [9, 24, 36], TR: [5, 16, 35] }, MAXA = 50;
   function basketDist(l) { return Math.hypot(Wd.BASKET.x - l.x, Wd.BASKET.y - l.y); }
   function aimToBasket(l) { return Math.atan2(Wd.BASKET.x - l.x, Wd.BASKET.y - l.y) / DEG; }
@@ -1324,7 +1325,7 @@
     G.snaps.push({ lie: { x: G.lie.x, y: G.lie.y }, strokes: G.strokes, lines: G.lines.slice() });
     G.mode = 'compute';
     var c = a.read, p = Object.assign({}, solved());
-    var dev = a.chord - classCenter(c), aimErr = clamp(-dev * 0.3, -4, 4);
+    var dev = a.chord - classCenter(c), aimErr = clamp(-dev * 0.2, -2.5, 2.5);   // a slightly crooked flick pulls the line a little, not into the trees
     var userHz = clamp((BANK[G.hyz] || 0) + (BANK[c] || 0) * 0.6, -34, 34);
     p.hyzer = clamp((p.hyzer || 0) + userHz, -40, 40);
     G.peaks.push(a.peak); if (G.peaks.length > 15) G.peaks.shift();

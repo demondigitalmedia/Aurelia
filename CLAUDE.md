@@ -25,4 +25,4 @@ See README.md for the layout, build and test commands.
    - Adaptive pixel ratio from frame time (0.7 to min(dpr, 1.75)).
    - Aim solver: coarser physics step (CAL.stepHz around 150) and memoize per lie, disc and target. The real throw stays at 400 Hz.
    - Benchmark before and after (ms per frame, draw calls, solver ms).
-3. Physics: drivers turn over too hard at the arm speeds the game uses (design speed ~10 + 2.54 x speed mph is far below game arms of 60 to 80 mph). Recalibrate with Damion's sign-off since Putt League shares the engine.
+3. Physics: done in v1.7 (Dec 2026, Damion signed off). Recalibrated for real arm speeds, design speed is now about 36.6 + 2.03 x speed mph, two-sided stall, wobble caps, lift loss after hard knocks. Putt League got the same engine. Waiting on Damion's play testing; tune from his notes.
