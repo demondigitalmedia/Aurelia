@@ -34,6 +34,10 @@
    v1.4: a disc that comes to rest on top of a solid (Contact reports 'lodged') ends its
    flight there instead of hopping in place.
 
+   v1.7: recalibrated for real arm speeds (see CAL). Stall works on both sides, drag rises at big angles, wobble
+   and axis swing are capped, and a hard knock off a solid costs most of the disc's lift until it settles. Drivers no longer turn over at 60 to 80 mph, every disc
+   fades at the end, and distances sit close to real carry for the arm. Every flight changes with this.
+
    v1.5: the step length goes to the Contact engine with every solids check, so porous
    layers (leaves, fur, foliage) can slow a disc by how long it spends inside them, and
    impact wobble from the ground is carried into the slide. An optional release wobble
@@ -61,26 +65,41 @@
   /* ---------- Calibration constants (the only tuned numbers) ----------
      Each disc's coefficients are built from these plus its flight numbers. */
   const CAL = {
+    // v1.7 calibration (Dec 2026). Fitted by a script against target flights for the stock bag at real
+    // arm speeds (putters 30 to 60 mph, drivers 45 to 80 mph): carry distance, how far it turns right,
+    // where it finishes, apex and hang time, side-by-side discs that differ by one flight number, and
+    // hyzer and anhyzer releases.
+    // The targets are approximations from published arm-speed guides, not launcher data.
     // drag: higher speed rating = thinner-profile rim = less base drag
-    cd0_slow: 0.1157, cd0_fast: 0.0444,            // CD0 at speed 1 and speed 14
-    cda: 1.7242, alpha0: -2.5,                     // induced drag growth, zero-lift-drag angle (deg)
+    cd0_slow: 0.1086, cd0_fast: 0.0431,            // CD0 at speed 1 and speed 14
+    cda: 0.6, alpha0: -2.5,                     // induced drag growth, zero-lift-drag angle (deg)
     // lift: glide sets how much lift the disc makes
-    cl0_base: 0.038, cl0_perGlide: 0.0386,         // CL at zero angle of attack
-    cl0_perSpeed: -0.0042,                        // faster-rated discs make less lift (they need speed to fly)
-    cla: 1.8,                                    // lift slope per radian
+    cl0_base: 0.175, cl0_perGlide: 0.0163,         // CL at zero angle of attack
+    cl0_perSpeed: -0.0197,                        // faster-rated discs make less lift (they need speed to fly)
+    cla: 2.6531,                                    // lift slope per radian
     stallDeg: 20, stallDrop: 0.2003,                // past this angle of attack, lift slope collapses (stall)
     // pitching moment: stability
-    cm0_base: -0.012,                            // neutral disc at zero angle
-    cma_base: 0.0579, cma_perFade: 0.02,           // nose-up growth near zero angle of attack
-    cmq_base: 0.4641, cmq_perFade: 0.1073,           // extra nose-up at high angle of attack (late fade)
-    cm_perFadeOffset: 0.006,                     // extra nose-up bias per fade point
-    cm_turnPerPoint: 0.012,                      // nose-down per point of turn when at speed
-    turnOnsetFrac: 0.78,                         // turn starts at this fraction of design speed
-    turnFullFrac: 1.12,                          // turn fully expressed at this fraction
-    turnSpeedExp: 1.6075,                           // how the turn push is tamed above design speed
-    // design (intended) release speed in mph for a disc of a given speed rating
-    designMph_base: 10, designMph_perSpeed: 2.5361,
+    cm0_base: -0.0043,                            // neutral disc at zero angle
+    cma_base: 0.0009, cma_perFade: 0.01,           // nose-up growth near zero angle of attack
+    cmq_base: 1.7268, cmq_perFade: 0.2845,           // extra nose-up at high angle of attack (late fade)
+    cm_perFadeOffset: 0,                     // extra nose-up bias per fade point
+    cm_turnPerPoint: 0.004,                      // nose-down per point of turn when at speed
+    cm_turnBase: 0.0003,                          // nose-down every disc gets past its design speed
+    turnOnsetFrac: 0.4187,                         // turn starts at this fraction of design speed
+    turnFullFrac: 1.0958,                         // turn fully expressed at this fraction
+    turnSpeedExp: 3.8296,                           // how the turn push is tamed above design speed
+    // design (intended) release speed in mph for a disc of a given speed rating.
+    // v1.7: about 36.6 + 2.03 x speed (a speed 12 driver is meant for about 61 mph). v1.6 used 10 + 2.54 x speed,
+    // which put every driver's design speed far below real arms, so they all turned over.
+    designMph_base: 36.57, designMph_perSpeed: 2.03,
     spinDecay: 0.04,                             // fraction of spin lost per second
+    // v1.7 guards (keep odd releases and hard hits physical)
+    plateCD: 1.8,                                // drag floor at big angles of attack (a flat plate edge-on to the air)
+    cmMaxDeg: 35,                                // pitching moment stops growing past this angle of attack
+    maxAxisRate: 12,                             // rad/s, cap on how fast aerodynamics can swing the spin axis
+    maxWobble: 3,                                // rad/s, cap on impact and release wobble while airborne
+    knockDv: 1.5, knockFull: 8,                  // m/s: a change in velocity past knockDv in one step counts as a knock; knockFull is a full one
+    knockLiftLoss: 0.85, knockRecover: 0.7,      // lift lost right after a full knock, and the time (s) it takes to come back
   };
 
   function airDensity(tempF) {
@@ -227,6 +246,7 @@
     const ge = p.groundEffect || 0;                    // lift boost near the ground (calibration; 0 = off)
     if (ct) ct.begin({ groundZ, spinSign: h.spinSign, turnSide: h.turnSide, luck: lk });
     let onGround = false, airTime = null;
+    let rough = 0;                                     // 0 clean air, 1 just knocked hard (see knockLiftLoss)
     const events = [{ t: 0, type: 'release', v: v0 / MPH, x: pos.x / FT, y: pos.y / FT, z: pos.z / FT }];
     let done = null, flightEnd = null;
 
@@ -275,18 +295,27 @@
           const speedFrac = V / c.designSpeed;
           const turnExpr = smooth01((speedFrac - CAL.turnOnsetFrac) / (CAL.turnFullFrac - CAL.turnOnsetFrac));
           const aS = CAL.stallDeg * DEG;
-          const CL = c.cl0 + c.cla * Math.min(alpha, aS) - (alpha > aS ? CAL.stallDrop * (alpha - aS) : 0);
-          const CD = c.cd0 + c.cda * (alpha - c.alpha0) * (alpha - c.alpha0);
+          // v1.7: stall on both sides. Past the stall angle (either way) lift fades to nothing edge-on to the
+          // air, and drag climbs toward a flat plate's. Before this, a flipped disc (big negative angle) made
+          // huge lift with almost no drag and could launch straight up after a hit.
+          const aAbs = Math.abs(alpha);
+          let CL = c.cl0 + c.cla * Math.max(-aS, Math.min(alpha, aS));
+          if (aAbs > aS) CL *= Math.cos((aAbs - aS) * (Math.PI / 2) / (Math.PI / 2 - aS));
+          const sA = Math.sin(alpha);
+          const CD = Math.max(c.cd0 + c.cda * (alpha - c.alpha0) * (alpha - c.alpha0), CAL.plateCD * sA * sA);
           // the turn push grows with speed past onset but is normalized so its torque rises
           // roughly with speed (not speed squared), which keeps big arms from rolling every disc over
-          const CM = c.cm0 + c.cma * alpha + c.cmq * alpha * Math.abs(alpha)
-                   + CAL.cm_turnPerPoint * c.turn * turnExpr / Math.max(1, Math.pow(speedFrac, CAL.turnSpeedExp))
-                   + 0.004 * c.highTurnStable;                    // +turn discs: slight nose-up hold
+          // v1.7: every disc carries a small base turn when thrown past its design speed (cm_turnBase),
+          // on top of the extra turn from its turn number, so a hard-thrown putter turns a bit too
+          const aM = Math.max(-CAL.cmMaxDeg * DEG, Math.min(alpha, CAL.cmMaxDeg * DEG));   // the moment stops growing past this angle
+          const CM = c.cm0 + c.cma * aM + c.cmq * aM * Math.abs(aM)
+                   + (CAL.cm_turnPerPoint * c.turn - (CAL.cm_turnBase || 0)) * turnExpr / Math.max(1, Math.pow(speedFrac, CAL.turnSpeedExp))
+                   + (CAL.cm_stablePerPoint != null ? CAL.cm_stablePerPoint : 0.004) * c.highTurnStable;   // +turn discs: slight nose-up hold
           let liftDir = sub(n, mul(vh, dot(n, vh)));
           liftDir = norm(liftDir);
           let geMul = 1;
           if (ge) { const hg = pos.z - groundZ(pos.x, pos.y); if (hg < BODY.diameter && hg > 0) { const k = 1 - hg / BODY.diameter; geMul = 1 + ge * k * k; } }
-          const F = add(add(mul(liftDir, q * CL * geMul), mul(vh, -q * CD)), v3(0, 0, -BODY.mass * AIR.g));
+          const F = add(add(mul(liftDir, q * CL * geMul * (1 - CAL.knockLiftLoss * rough)), mul(vh, -q * CD)), v3(0, 0, -BODY.mass * AIR.g));
           acc = mul(F, 1 / BODY.mass);
           // pitching moment about the disc's lateral axis; positive CM = nose up
           const lat = cross(vh, n);
@@ -296,11 +325,13 @@
             const torque = mul(lat, M / latLen);
             // gyroscopic precession: dn/dt = torque / (spin angular momentum)
             const L = I * omega * h.spinSign;
-            const dn = mul(torque, 1 / L);
+            let dn = mul(torque, 1 / L);
+            const dnL = len(dn); if (dnL > CAL.maxAxisRate) dn = mul(dn, CAL.maxAxisRate / dnL);   // a slow-spinning disc tumbles, it does not spin its axis at hundreds of rad/s
             n = norm(add(n, mul(dn, hs)));
           }
         }
         if (tilt.x || tilt.y || tilt.z) {              // wobble from an impact, damped by air and spin
+          const tl = len(tilt); if (tl > CAL.maxWobble) tilt = mul(tilt, CAL.maxWobble / tl);   // v1.7: a knock tips the disc, it does not flip it over in the air
           n = norm(add(n, mul(cross(tilt, n), hs)));
           tilt = mul(tilt, Math.exp(-4 * hs));
           if (len(tilt) < 1e-3) tilt = v3(0, 0, 0);
@@ -308,6 +339,7 @@
 
         vel = add(vel, mul(acc, hs));
         pos = add(pos, mul(vel, hs));
+        if (rough) { rough *= Math.exp(-hs / CAL.knockRecover); if (rough < 0.01) rough = 0; }
         omega *= (1 - CAL.spinDecay * hs);
         spinAngle += omega * hs * h.spinSign;
         t += hs;
@@ -321,6 +353,10 @@
         if (ct) {
           const S = { pos, vel, n, omega, tilt, t, dt: hs };
           const r = ct.solids(S, events);
+          // v1.7: a hard knock (a post, a wall, a trunk) leaves the disc wobbling with its airflow torn up, so it
+          // makes little lift until that settles. Without this a disc deflected upward off a post could climb away.
+          const dv = len(sub(S.vel, vel));
+          if (dv > CAL.knockDv) rough = Math.max(rough, Math.min(1, dv / CAL.knockFull));
           pos = S.pos; vel = S.vel; n = S.n; omega = S.omega; tilt = S.tilt;
           if (r === 'lodged') { if (airTime == null) airTime = t; record(alphaDeg, true); flightEnd = t; break outer; }   // came to rest on top of a solid
         }
