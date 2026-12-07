@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flightline Flight Sandbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a coach's range sheet, exact and calm, numbers you trust
+   IDEA: a chalked flight field seen from the press box, the throw drawn on the turf
+   PICTURE: the full flight from above, line weight = speed, colour = which way the disc leans
+   COLOUR and TYPE: turf green field, chalk white, turn blue, fade amber; Barlow Condensed numbers, Barlow text
+   LAYOUT: field first and largest, readouts under it, controls in a side column (stacked on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#0f1511);--panel:light-dark(#ffffff,#18211b);--ink:light-dark(#142019,#e6efe8);--soft:light-dark(#566459,#9fb0a4);--line:light-dark(#d5ddd6,#2a362e);--turf:#1d5a36;--turf2:#226640;--chalk:#f2f6ef;--turn:#45b4ff;--fade:#ffad33;--flat:#f2f6ef;--skip:#ffe45c;--slide:#c79a6b;--roll:#d58cff;--accent:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:14px max(3vw,14px) 6px}
+.top h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;letter-spacing:.01em}
+.top h1 b{color:var(--accent)}
+.top p{margin:0;color:var(--soft);font-size:15px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:8px max(3vw,14px) 24px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+</style>
+<header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. Watch the whole flight.</p></header>
+<main class="wrap">
+<section>
+<style>
+.field{position:relative;border-radius:14px;overflow:hidden;background:var(--turf);height:min(68vh,760px);min-height:420px}
+.field svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.hud span{background:rgba(10,30,18,.72);color:var(--chalk);border-radius:8px;padding:3px 8px;font:600 14px/1.3 "Barlow Condensed",sans-serif;white-space:nowrap}
+.play{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.play button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--chalk);color:#0d2416;font:700 16px "Barlow Condensed",sans-serif;cursor:pointer}
+.play button.on{background:var(--accent);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 4px 0;font-size:13px;color:var(--soft)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+</style>
+<div class="field" id="field"><svg id="top" aria-label="Flight seen from above"></svg>
+<div class="hud" id="hud"></div>
+<div class="play"><button id="pinBtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><button id="playBtn">Play</button></div></div>
+<div class="legend">
+<span><i style="background:var(--turn)"></i>Leaning to turn</span>
+<span><i style="background:var(--flat)"></i>Flat</span>
+<span><i style="background:var(--fade)"></i>Leaning to fade</span>
+<span><i style="background:var(--skip)"></i>Skip or hop</span>
+<span><i style="background:var(--slide)"></i>Skuttle (sliding)</span>
+<span><i style="background:var(--roll)"></i>Rolling</span>
+<span>Thicker line = faster · dots every 0.5 s</span>
+</div>
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:12px}
+.stat{padding:10px 12px}
+.stat .num{font-size:28px;font-weight:700;line-height:1}
+.stat .lab{font-size:13px;color:var(--soft)}
+.stat .d{font-size:13px;font-weight:600}
+.d.up{color:#2f9e5b}.d.dn{color:var(--accent)}
+.note{margin:12px 0 0;padding:10px 14px;font-size:15px}
+</style>
+<div class="stats" id="stats"></div>
+<p class="note card" id="note"></p>
+<style>
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media(max-width:700px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{padding:10px 12px}
+.chart h2{margin:0 0 4px;font-size:18px}
+.chart .fig{position:relative;height:190px}
+.chart .fig>svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div class="charts">
+<div class="card chart"><h2>Side view</h2><div class="fig"><svg id="side" aria-label="Height over the ground along the throw"></svg></div></div>
+<div class="card chart"><h2>Speed, spin and lean over time</h2><div class="fig"><svg id="time" aria-label="Speed, spin and lean over time"></svg></div></div>
+</div>
+</section>
+
+<aside>
+<style>
+.ctl details{border-bottom:1px solid var(--line)}
+.ctl details:last-child{border:0}
+.ctl summary{cursor:pointer;list-style:none;padding:12px 14px;font:700 19px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.ctl summary::after{content:"+";font-size:22px;color:var(--soft)}
+.ctl details[open] summary::after{content:"\2212"}
+.grp{padding:0 14px 12px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
+.row label{font-size:14px;color:var(--soft)}
+.row output{font:700 17px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+.row input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--turf2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.chips button.on{background:var(--turf2);border-color:var(--turf2);color:#fff}
+select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:32px}
+.chk input{width:20px;height:20px}
+.nums4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.nums4 label{font-size:12px;color:var(--soft);display:block}
+.nums4 input{width:100%;min-height:44px;text-align:center;font:700 20px "Barlow Condensed",sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.small{font-size:13px;color:var(--soft);margin:0}
+</style>
+<div class="card ctl" id="ctl">
+<details open><summary>Disc</summary><div class="grp">
+<div class="chips" id="bag"></div>
+<input type="text" id="dName" aria-label="Disc name" placeholder="Name it (any disc, real or made up)">
+<div class="nums4">
+<div><label for="dS">Speed</label><input id="dS" inputmode="decimal"></div>
+<div><label for="dG">Glide</label><input id="dG" inputmode="decimal"></div>
+<div><label for="dT">Turn</label><input id="dT" inputmode="decimal"></div>
+<div><label for="dF">Fade</label><input id="dF" inputmode="decimal"></div>
+</div>
+<div class="chips"><button id="saveDisc">Save to my bag</button><button id="delDisc">Remove from bag</button></div>
+<p class="small" id="design"></p>
+</div></details>
+<details open><summary>Throw</summary><div class="grp">
+<div class="chips" id="hand"></div>
+<div class="chips" id="shape"></div>
+<div id="throwRows"></div>
+<label class="chk"><input type="checkbox" id="spinAuto" checked> Spin follows arm speed</label>
+</div></details>
+<details><summary>Air</summary><div class="grp">
+<div class="chips" id="windDir"></div>
+<div id="airRows"></div>
+</div></details>
+<details><summary>Landing</summary><div class="grp">
+<label class="small" for="surface">Ground it lands on</label>
+<select id="surface"></select>
+<div id="landRows"></div>
+</div></details>
+</div>
+<p class="small" style="margin:10px 4px">Physics: Flightline engine v1.7. Flight numbers are turned into an estimated aerodynamic profile, so every flight here is a prediction, not a measurement. Launcher data will replace the estimates.</p>
+</aside>
+</main>
+
+<!--ENGINES-->
+
+<script>
+{
+const P = FlightlinePhysics, CT = DDMContact, MATS = DDMMaterials;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 0) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+const lr = (v, unit = ' ft') => Math.abs(v) < 0.5 ? 'center' : fmt(Math.abs(v)) + unit + (v > 0 ? ' R' : ' L');
+const spinFor = mph => Math.round(300 + 16 * mph);
+
+/* ---------- state ---------- */
+const STOCK = [
+  { name: 'Peanut', n: [2, 4, 0, 0], la: 6 }, { name: 'Jelly', n: [3, 4, 0, 1], la: 7 }, { name: 'Mid', n: [5, 5, 0, 1], la: 8 },
+  { name: 'Fairway', n: [7, 5, -1, 2], la: 9 }, { name: 'Control', n: [9, 5, -1, 2], la: 10 }, { name: 'Bomber', n: [12, 5, -1, 3], la: 10 },
+  { name: 'Rocket', n: [14, 5, -2, 3], la: 10.5 },
+];
+const DEF = { disc: { name: 'Control', n: [9, 5, -1, 2] }, hand: 'RHBH', arm: 55, spin: spinFor(55), spinAuto: true, hyzer: 0, nose: 8, launch: 10, relH: 4.6, aim: 0, wobble: 0,
+  wind: 0, windFrom: 0, gust: 0, temp: 59, surface: 'short_grass_dry', slope: 0 };
+let S = load('fl-sandbox-state', DEF); S = Object.assign({}, DEF, S, { disc: Object.assign({}, DEF.disc, S.disc) });
+let MY = load('fl-sandbox-bag', []);
+let ghost = null, flight = null, playT = null, raf = 0;
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* ---------- controls ---------- */
+const ROWS = {
+  throwRows: [['arm', 'Arm speed', 5, 95, 1, v => v + ' mph'], ['spin', 'Spin', 200, 2200, 10, v => v + ' rpm'], ['hyzer', 'Hyzer ← tilt → Anhyzer', -60, 60, 1, v => v == 0 ? 'flat' : Math.abs(v) + '° ' + (v < 0 ? 'hyzer' : 'anhyzer')],
+    ['nose', 'Nose angle (vs horizon)', -15, 30, 0.5, v => (v > 0 ? '+' : '') + v + '°'], ['launch', 'Launch angle', -10, 40, 0.5, v => v + '°'],
+    ['relH', 'Release height', 0.5, 7, 0.1, v => fmt(v, 1) + ' ft'], ['aim', 'Aim', -30, 30, 1, v => v == 0 ? 'straight' : Math.abs(v) + '° ' + (v > 0 ? 'right' : 'left')],
+    ['wobble', 'Off-axis release (wobble)', 0, 3, 0.1, v => v == 0 ? 'clean' : fmt(v, 1)]],
+  airRows: [['wind', 'Wind', 0, 30, 1, v => v == 0 ? 'calm' : v + ' mph'], ['windFrom', 'Wind from', 0, 359, 1, v => windName(v)], ['gust', 'Gusts', 0, 1, 0.05, v => v == 0 ? 'steady' : Math.round(v * 100) + '%'], ['temp', 'Air temperature', 10, 105, 1, v => v + '°F']],
+  landRows: [['slope', 'Ground slope', -25, 25, 1, v => v == 0 ? 'flat' : Math.abs(v) + ' ft per 100 ' + (v > 0 ? 'uphill' : 'downhill')]],
+};
+function windName(a) { const n = ['head', 'head, from the right', 'from the right', 'tail, from the right', 'tail', 'tail, from the left', 'from the left', 'head, from the left']; return a + '° (' + n[Math.round(a / 45) % 8] + ')'; }
+for (const box in ROWS) $(box).innerHTML = ROWS[box].map(([k, l, a, b, st]) => `<div class="row"><label for="r_${k}">${l}</label><output id="o_${k}"></output><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}"></div>`).join('');
+const ALLROWS = [].concat(...Object.values(ROWS));
+ALLROWS.forEach(([k]) => $('r_' + k).addEventListener('input', e => { S[k] = +e.target.value; if (k === 'arm' && S.spinAuto) S.spin = spinFor(S.arm); if (k === 'spin') S.spinAuto = false; sync(); }));
+$('spinAuto').addEventListener('change', e => { S.spinAuto = e.target.checked; if (S.spinAuto) S.spin = spinFor(S.arm); sync(); });
+
+const HANDS = [['RHBH', 'RH backhand'], ['RHFH', 'RH forehand'], ['LHBH', 'LH backhand'], ['LHFH', 'LH forehand']];
+$('hand').innerHTML = HANDS.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('');
+$('hand').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.hand = b.dataset.k; sync(); } });
+const SHAPES = [['Flat', { hyzer: 0 }], ['Touch hyzer', { hyzer: -6 }], ['Hyzer', { hyzer: -15 }], ['Anhyzer', { hyzer: 12 }], ['Roller', { hyzer: 65, nose: -4, launch: 3, relH: 3 }], ['Spike hyzer', { hyzer: -40, launch: 25, nose: 27 }]];
+$('shape').innerHTML = SHAPES.map(([l], i) => `<button data-i="${i}">${l}</button>`).join('');
+$('shape').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const sh = SHAPES[b.dataset.i][1]; Object.assign(S, { nose: launchFor(S.disc.n) - 2, launch: launchFor(S.disc.n), relH: 4.6 }, sh); sync(); });
+const DIRS = [['Head', 0], ['Tail', 180], ['From left', 270], ['From right', 90]];
+$('windDir').innerHTML = DIRS.map(([l, a]) => `<button data-a="${a}">${l}</button>`).join('');
+$('windDir').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.windFrom = +b.dataset.a; if (!S.wind) S.wind = 10; sync(); } });
+$('surface').innerHTML = Object.keys(MATS.surfaces).filter(k => !/gold|royal|hedge|moat/.test(k)).map(k => `<option value="${k}">${esc(MATS.surfaces[k].label)}</option>`).join('');
+$('surface').addEventListener('change', e => { S.surface = e.target.value; sync(); });
+
+function launchFor(n) { const s = STOCK.find(d => d.n[0] >= n[0]); return s ? s.la : 10.5; }
+function drawBag() {
+  const all = STOCK.map(d => ({ name: d.name, n: d.n, stock: true })).concat(MY);
+  $('bag').innerHTML = all.map((d, i) => `<button data-i="${i}" class="${d.name === S.disc.name && d.n.join() === S.disc.n.join() ? 'on' : ''}">${esc(d.name)} <small>${d.n.join('/')}</small></button>`).join('');
+  $('bag').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = all[b.dataset.i]; S.disc = { name: d.name, n: d.n.slice() }; S.launch = launchFor(d.n); S.nose = S.launch - 2; sync(); };
+}
+['dS', 'dG', 'dT', 'dF'].forEach((id, i) => $(id).addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { S.disc.n[i] = Math.max([1, 1, -5, 0][i], Math.min([14, 7, 2, 6][i], v)); sync(true); } }));
+$('dName').addEventListener('input', e => { S.disc.name = e.target.value.slice(0, 40); sync(true); });
+$('saveDisc').onclick = () => { const nm = (S.disc.name || '').trim() || 'My disc'; MY = MY.filter(d => d.name !== nm); MY.push({ name: nm, n: S.disc.n.slice() }); save('fl-sandbox-bag', MY); S.disc.name = nm; sync(); };
+$('delDisc').onclick = () => { MY = MY.filter(d => d.name !== S.disc.name); save('fl-sandbox-bag', MY); sync(); };
+$('pinBtn').onclick = () => { if (ghost && ghost.key === key()) { ghost = null; } else ghost = Object.assign({ key: key(), label: S.disc.name + ' ' + S.arm + ' mph' }, flight); sync(); };
+$('playBtn').onclick = () => { if (playT != null) { stop(); return; } playT = 0; $('playBtn').textContent = 'Stop'; $('playBtn').classList.add('on'); let last = performance.now();
+  const step = now => { if (playT == null) return; playT += (now - last) / 1000; last = now; const end = flight.samples[flight.samples.length - 1].t; if (playT > end + 0.6) { stop(); return; } drawTop(); drawHud(); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+function stop() { playT = null; cancelAnimationFrame(raf); $('playBtn').textContent = 'Play'; $('playBtn').classList.remove('on'); drawTop(); drawHud(); }
+const key = () => JSON.stringify([S.disc.n, S.hand, S.arm, S.spin, S.hyzer, S.nose, S.launch, S.relH, S.aim, S.wobble, S.wind, S.windFrom, S.gust, S.temp, S.surface, S.slope]);
+
+/* ---------- the simulation ---------- */
+function simulate() {
+  const n = S.disc.n, slope = S.slope / 100, wr = S.windFrom * Math.PI / 180;
+  const r = P.simulate({
+    disc: { speed: n[0], glide: n[1], turn: n[2], fade: n[3] }, hand: S.hand, armSpeed: S.arm, spin: S.spin, hyzer: S.hyzer, nose: S.nose, launchAngle: S.launch,
+    aim: S.aim, releaseHeight: S.relH, wobble: S.wobble, tempF: S.temp, seed: 7,
+    windVec: S.wind ? { x: -Math.sin(wr) * S.wind, y: -Math.cos(wr) * S.wind } : null, gust: S.gust,
+    groundFt: (x, y) => y * slope,
+    contact: CT.create({ materials: MATS, solidMaterials: MATS.solids, solids: [], surfaceAt: () => S.surface, seed: 7 }),
+  });
+  const ts = P.handInfo(S.hand).turnSide, ground = (x, y) => y * slope;
+  // first touch: the flight engine logs 'land' only without the contact engine, so take the first ground contact
+  const TOUCH = ['land', 'skip', 'hop', 'skuttle', 'roll', 'tombstone', 'dig', 'splash', 'fall'];
+  const land = r.events.find(e => TOUCH.includes(e.type)), rest = r.events.find(e => e.type === 'rest');
+  if (land && land.v == null) { const s0 = r.samples.find(q => q.t >= land.t - 1e-6); land.v = s0 ? s0.speed : 0; }
+  const cevents = r.events.filter(e => !['release', 'luck', 'scrape'].includes(e.type));
+  let mode = 'air';
+  const segs = r.samples.filter(s => !s.post).map(s => {
+    const h = s.z - ground(s.x, s.y);
+    const ev = cevents.filter(e => e.t <= s.t + 1e-6).pop();
+    if (!land || s.t < land.t) mode = 'air';
+    else if (h > 0.25) mode = 'skip';
+    else mode = ev && /roll/.test(ev.type) ? 'roll' : 'slide';
+    return Object.assign({}, s, { h, mode, lean: s.roll * ts });
+  });
+  const last = segs[segs.length - 1];
+  let apex = segs[0], maxTurn = 0, mtS = null, fadeS = null;
+  for (const s of segs) { if (s.mode === 'air' && s.h > apex.h) apex = s; if (s.mode === 'air') { const tdist = s.off * ts; if (tdist > maxTurn) { maxTurn = tdist; mtS = s; } } }
+  for (let i = 1; i < segs.length; i++) if (segs[i].mode === 'air' && segs[i - 1].lean > 0 && segs[i].lean <= 0) { fadeS = segs[i]; }
+  if (!fadeS) { const f = segs.find(s => s.mode === 'air' && s.lean < -2 && s.t > 0.3); fadeS = f || null; }
+  const landS = land ? segs.reduce((b, s) => Math.abs(s.t - land.t) < Math.abs(b.t - land.t) ? s : b, segs[0]) : last;
+  const carry = land ? Math.hypot(land.x, land.y) : r.distanceFt;
+  const skips = r.events.filter(e => e.type === 'skip' || e.type === 'hop');
+  const design = P.CAL.designMph_base + P.CAL.designMph_perSpeed * Math.max(1, Math.min(14, n[0]));
+  return { raw: r, segs, last, apex, maxTurn, mtS, fadeS, landS, land, rest, carry, total: Math.hypot(last.x, last.y), skips, design, ts,
+    endMode: r.contact ? r.contact.final : null, events: r.events, samples: segs };
+}
+
+/* ---------- drawing helpers ---------- */
+const COL = { turn: [69, 180, 255], flat: [242, 246, 239], fade: [255, 173, 51] };
+function leanColor(lean) {
+  const k = Math.max(-1, Math.min(1, lean / 14)), a = COL.flat, b = k > 0 ? COL.turn : COL.fade, t = Math.abs(k);
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+}
+const MODECOL = { skip: 'var(--skip)', slide: 'var(--slide)', roll: 'var(--roll)' };
+function niceStep(range, px) { const raw = range / Math.max(2, px / 70); const p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= raw) || 10 * p; }
+
+/* ---------- top view ---------- */
+function drawTop() {
+  const svg = $('top'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !flight) return;
+  const pts = flight.segs.concat(ghost ? ghost.segs : []);
+  let x0 = -30, x1 = 30, y1 = 120;
+  for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
+  const padX = 34, padTop = 52, padBot = 40;
+  const sc = Math.min((W - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
+  const cx = W / 2 - ((x0 + x1) / 2) * sc;
+  const X = x => cx + x * sc, Y = y => H - padBot - y * sc;
+  const narrow = W < 520;
+  let o = '';
+  // turf stripes and chalk grid
+  const step = niceStep(y1, H);
+  for (let y = 0, i = 0; Y(y) > 0; y += step, i++) o += `<rect x="0" y="${Y(y + step)}" width="${W}" height="${step * sc}" fill="${i % 2 ? '#1d5a36' : '#21623b'}"/>`;
+  for (let y = step; Y(y) > 8; y += step) o += `<line x1="0" x2="${W}" y1="${Y(y)}" y2="${Y(y)}" stroke="#f2f6ef" stroke-opacity=".28"/><text x="${W - 8}" text-anchor="end" y="${Y(y) - 5}" fill="#f2f6ef" fill-opacity=".8" font-size="13" font-family="'Barlow Condensed',sans-serif">${y} ft</text>`;
+  const ls = niceStep(Math.max(60, x1 - x0), W / 2);
+  for (let x = -ls * 20; x <= ls * 20; x += ls) { if (X(x) < 0 || X(x) > W || x === 0) continue; o += `<line x1="${X(x)}" x2="${X(x)}" y1="0" y2="${H}" stroke="#f2f6ef" stroke-opacity=".08"/>`; }
+  o += `<line x1="${X(0)}" x2="${X(0)}" y1="${Y(0)}" y2="0" stroke="#f2f6ef" stroke-opacity=".45" stroke-dasharray="6 8"/>`;
+  if (S.aim) { const a = S.aim * Math.PI / 180; o += `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(Math.sin(a) * y1 * 1.2)}" y2="${Y(Math.cos(a) * y1 * 1.2)}" stroke="#f2f6ef" stroke-opacity=".35" stroke-dasharray="2 6"/>`; }
+  // tee pad
+  o += `<rect x="${X(0) - 10}" y="${Y(0) - 3}" width="20" height="${Math.max(12, 10 * sc)}" rx="2" fill="#8d8a83" stroke="#f2f6ef" stroke-opacity=".6"/>`;
+  // wind arrow
+  if (S.wind) { const wr = S.windFrom * Math.PI / 180, ax = W - 46, ay = 72, dx = -Math.sin(wr), dy = Math.cos(wr), L = 12 + S.wind; o += `<g stroke="#f2f6ef" stroke-width="3" fill="#f2f6ef"><line x1="${ax - dx * L / 2}" y1="${ay - dy * L / 2}" x2="${ax + dx * L / 2}" y2="${ay + dy * L / 2}"/><circle cx="${ax + dx * L / 2}" cy="${ay + dy * L / 2}" r="4"/></g><text x="${ax}" y="${ay + L / 2 + 22}" text-anchor="middle" fill="#f2f6ef" font-size="13" font-family="'Barlow Condensed',sans-serif">wind ${S.wind} mph</text>`; }
+  // ghost
+  if (ghost) o += `<polyline points="${ghost.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="#0b2415" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>`
+    + `<circle cx="${X(ghost.last.x)}" cy="${Y(ghost.last.y)}" r="6" fill="none" stroke="#0b2415" stroke-opacity=".7" stroke-width="2"/>`;
+  // the flight: short segments coloured by lean (air) or by contact mode, width by speed
+  const sg = flight.segs, vmax = Math.max(...sg.map(s => s.speed), 1);
+  for (let i = 1; i < sg.length; i++) {
+    const a = sg[i - 1], b = sg[i];
+    const col = b.mode === 'air' ? leanColor(b.lean) : MODECOL[b.mode];
+    const w = b.mode === 'air' ? 2 + 7 * (b.speed / vmax) : b.mode === 'skip' ? 3 : 2.5;
+    o += `<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${b.mode === 'slide' ? ' stroke-dasharray="4 4"' : b.mode === 'roll' ? ' stroke-dasharray="1 5"' : ''}/>`;
+  }
+  // half-second dots (spacing reads as pace)
+  for (let t = 0.5; ; t += 0.5) { const s = sg.find(q => q.t >= t); if (!s || s.mode !== 'air') break; o += `<circle cx="${X(s.x)}" cy="${Y(s.y)}" r="${Math.abs(t - Math.round(t)) < 0.01 ? 3.6 : 2.2}" fill="#0b2415" stroke="#f2f6ef" stroke-width="1"/>`; if (Math.abs(t - Math.round(t)) < 0.01 && !narrow) o += `<text x="${X(s.x) - 8}" y="${Y(s.y) + 4}" text-anchor="end" fill="#f2f6ef" fill-opacity=".7" font-size="11" font-family="'Barlow Condensed',sans-serif">${Math.round(t)}s</text>`; }
+  // markers and labels
+  const L = [];
+  const mark = (s, label, sym, color) => { if (!s) return; L.push({ x: X(s.x), y: Y(s.y), label, sym, color }); };
+  mark(flight.apex, 'Apex ' + fmt(flight.apex.h) + ' ft high', 'tri', '#f2f6ef');
+  if (flight.mtS && flight.maxTurn > 3) mark(flight.mtS, 'Turned ' + fmt(flight.maxTurn) + ' ft', 'dot', 'var(--turn)');
+  if (flight.fadeS) mark(flight.fadeS, 'Fade starts', 'dot', 'var(--fade)');
+  if (flight.land) mark(flight.landS, 'Lands · carry ' + fmt(flight.carry) + ' ft', 'x', '#f2f6ef');
+  flight.skips.forEach((e, i) => { if (i < 3) L.push({ x: X(e.x), y: Y(e.y), label: e.type === 'hop' ? 'Hop' : 'Skip', sym: 'dot', color: 'var(--skip)', small: true }); });
+  mark(flight.last, 'Rest ' + fmt(flight.total) + ' ft · ' + lr(flight.last.off), 'disc', 'var(--accent)');
+  const used = [];
+  for (const m of L) {
+    if (m.sym === 'tri') o += `<path d="M${m.x} ${m.y - 7}l6 10h-12z" fill="${m.color}" stroke="#0b2415"/>`;
+    else if (m.sym === 'x') o += `<path d="M${m.x - 6} ${m.y - 6}l12 12M${m.x + 6} ${m.y - 6}l-12 12" stroke="#f2f6ef" stroke-width="3"/>`;
+    else if (m.sym === 'disc') o += `<circle cx="${m.x}" cy="${m.y}" r="8" fill="${m.color}" stroke="#fff" stroke-width="2"/>`;
+    else o += `<circle cx="${m.x}" cy="${m.y}" r="${m.small ? 4 : 5.5}" fill="${m.color}" stroke="#0b2415" stroke-width="1.5"/>`;
+    if (m.small && narrow) continue;
+    const tw = m.label.length * 6.6 + 12, right = m.x < W * 0.62;
+    let lx = right ? m.x + 12 : m.x - 12 - tw, ly = m.y - 11;
+    lx = Math.max(4, Math.min(W - tw - 4, lx));
+    for (let k = 0; k < 8 && used.some(u => Math.abs(u.y - ly) < 22 && lx < u.x + u.w && lx + tw > u.x); k++) ly += (k % 2 ? -1 : 1) * 22 * (k + 1);
+    ly = Math.max(4, Math.min(H - 26, ly)); used.push({ x: lx, y: ly, w: tw });
+    o += `<rect x="${lx}" y="${ly}" width="${tw}" height="22" rx="6" fill="rgba(8,28,16,.78)"/><text x="${lx + 6}" y="${ly + 15.5}" fill="#f2f6ef" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">${esc(m.label)}</text>`;
+  }
+  // playback disc
+  if (playT != null) { const s = sampleAt(playT); const k = Math.max(0.25, Math.cos(s.roll * Math.PI / 180)); const ang = (s.spinAngle || 0) * 180 / Math.PI;
+    o += `<g transform="translate(${X(s.x)},${Y(s.y)})"><ellipse rx="${11 * k}" ry="11" fill="${s.mode === 'air' ? leanColor(s.lean) : MODECOL[s.mode]}" stroke="#0b2415" stroke-width="2"/><line x1="0" y1="0" x2="${9 * k * Math.cos(ang * Math.PI / 180)}" y2="${9 * Math.sin(ang * Math.PI / 180)}" stroke="#0b2415" stroke-width="2.5"/></g>`; }
+  svg.innerHTML = o;
+}
+function sampleAt(t) { const sg = flight.segs; let i = sg.findIndex(s => s.t >= t); if (i < 0) i = sg.length - 1; return sg[i]; }
+
+/* ---------- side view ---------- */
+function drawSide() {
+  const svg = $('side'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !flight) return;
+  const sg = flight.segs, gs = ghost ? ghost.segs : [];
+  const xmax = Math.max(100, ...sg.map(s => s.along), ...gs.map(s => s.along)), hmax = Math.max(10, ...sg.map(s => s.z), ...gs.map(s => s.z), 0);
+  const hmin = Math.min(0, ...sg.map(s => s.z), ...gs.map(s => s.z));
+  const pl = 34, pb = 22, pt = 10, X = v => pl + v / xmax * (W - pl - 10), Y = v => H - pb - (v - hmin) / (hmax - hmin + 2) * (H - pb - pt);
+  let o = '';
+  const sy = niceStep(hmax - hmin, H / 1.4); for (let v = Math.ceil(hmin / sy) * sy; v <= hmax; v += sy) o += `<line x1="${pl}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
+  const sx = niceStep(xmax, W); for (let v = 0; v <= xmax; v += sx) o += `<text x="${X(v)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
+  const slope = S.slope / 100; o += `<polygon points="${X(0)},${Y(hmin - 5)} ${X(0)},${Y(0)} ${X(xmax)},${Y(xmax * slope)} ${X(xmax)},${Y(hmin - 5)}" fill="#226640" fill-opacity=".85"/>`;
+  if (gs.length) o += `<polyline points="${gs.map(s => X(s.along) + ',' + Y(s.z)).join(' ')}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="3"/>`;
+  for (let i = 1; i < sg.length; i++) { const a = sg[i - 1], b = sg[i]; o += `<line x1="${X(a.along)}" y1="${Y(a.z)}" x2="${X(b.along)}" y2="${Y(b.z)}" stroke="${b.mode === 'air' ? leanColor(b.lean) : MODECOL[b.mode]}" stroke-width="3.5" stroke-linecap="round"/>`; }
+  const ap = flight.apex; o += `<circle cx="${X(ap.along)}" cy="${Y(ap.z)}" r="4" fill="currentColor"/><text x="${X(ap.along)}" y="${Math.max(12, Y(ap.z) - 8)}" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">apex ${fmt(ap.h)} ft</text>`;
+  svg.style.color = 'var(--ink)'; svg.innerHTML = o;
+}
+
+/* ---------- time strip ---------- */
+function drawTime() {
+  const svg = $('time'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !flight) return;
+  const sg = flight.segs, T = sg[sg.length - 1].t || 1, pl = 8, pr = 8;
+  const X = t => pl + t / T * (W - pl - pr);
+  const vmax = Math.max(...sg.map(s => s.speed), 1), smax = Math.max(...sg.map(s => s.spinRpm), 1);
+  let o = '';
+  const band = (y0, h, lab) => `<text x="${pl}" y="${y0 - 3}" font-size="12" fill="currentColor" fill-opacity=".7">${lab}</text>`;
+  // lean band
+  const ly = 22, lh = 22; o += band(ly, lh, 'Lean (blue turn, amber fade)');
+  for (let i = 1; i < sg.length; i++) { const a = sg[i - 1], b = sg[i]; o += `<rect x="${X(a.t)}" y="${ly}" width="${Math.max(1, X(b.t) - X(a.t) + 0.5)}" height="${lh}" fill="${b.mode === 'air' ? leanColor(b.lean) : MODECOL[b.mode]}"/>`; }
+  // speed and spin lines
+  const y0 = 78, y1 = H - 20, Yv = v => y1 - v / vmax * (y1 - y0), Ys = v => y1 - v / smax * (y1 - y0);
+  o += band(y0 - 4, 0, `Speed (solid, peak ${fmt(vmax)} mph) · Spin (dashed, ${fmt(sg[0].spinRpm)} rpm)`);
+  o += `<polyline points="${sg.map(s => X(s.t) + ',' + Yv(s.speed)).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5"/>`;
+  o += `<polyline points="${sg.map(s => X(s.t) + ',' + Ys(s.spinRpm)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if (flight.land) o += `<line x1="${X(flight.land.t)}" x2="${X(flight.land.t)}" y1="${ly}" y2="${y1}" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="3 3"/><text x="${Math.min(W - 70, X(flight.land.t) + 4)}" y="${y1 + 14}" font-size="11" fill="currentColor" fill-opacity=".7">lands ${fmt(flight.land.t, 1)}s</text>`;
+  if (!flight.land || X(T) - X(flight.land.t) > 90) o += `<text x="${W - pr}" y="${y1 + 14}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".7">${fmt(T, 1)}s</text>`;
+  svg.style.color = 'var(--ink)'; svg.innerHTML = o;
+}
+
+/* ---------- readouts ---------- */
+function drawHud() {
+  const s = playT != null ? sampleAt(playT) : flight.segs[0];
+  const lean = s.lean, leanTxt = Math.abs(lean) < 1 ? 'flat' : fmt(Math.abs(lean)) + '° ' + (lean > 0 ? 'turn side' : 'fade side');
+  $('hud').innerHTML = [(playT != null ? fmt(s.t, 1) + ' s' : 'Release'), fmt(s.speed) + ' mph', fmt(s.spinRpm) + ' rpm', fmt(s.h) + ' ft up', leanTxt, s.mode === 'air' ? '' : ({ skip: 'skipping', slide: 'skuttle', roll: 'rolling' })[s.mode]].filter(Boolean).map(t => `<span>${t}</span>`).join('');
+}
+function drawStats() {
+  const f = flight, g = ghost;
+  const items = [
+    ['Carry', f.carry, ' ft', g && g.carry], ['Rest', f.total, ' ft', g && g.total], ['Finish', f.last.off, '', g && g.last.off, lr],
+    ['Max turn', f.maxTurn, ' ft', g && g.maxTurn], ['Apex', f.apex.h, ' ft', g && g.apex.h], ['Hang time', f.land ? f.land.t : f.raw.flightTime, ' s', g && (g.land ? g.land.t : g.raw.flightTime), null, 1],
+    ['After landing', f.total - f.carry, ' ft', g && g.total - g.carry], ['Landing speed', f.land ? f.land.v : 0, ' mph', g && g.land && g.land.v],
+  ];
+  $('stats').innerHTML = items.map(([lab, v, u, gv, fx, d]) => {
+    const txt = fx ? fx(v) : fmt(v, d || 0) + u;
+    let delta = '';
+    if (g != null && gv != null && isFinite(gv)) { const dd = v - gv; if (Math.abs(dd) >= (d ? 0.05 : 0.5)) delta = `<div class="d ${dd > 0 ? 'up' : 'dn'}">${dd > 0 ? '+' : '−'}${fmt(Math.abs(dd), d || 0)}${fx ? ' ft' : u} vs ghost</div>`; }
+    return `<div class="card stat"><div class="num">${txt}</div><div class="lab">${lab}</div>${delta}</div>`;
+  }).join('');
+  const over = S.arm - f.design, tail = f.raw.contact ? f.raw.contact.touches : [];
+  const finish = f.endMode === 'roll' || tail.includes('roll') ? 'rolls out' : tail.includes('skip') ? 'skips then settles' : tail.includes('skuttle') || f.endMode === 'slide' ? 'skuttles to a stop' : tail.includes('tombstone') ? 'tombstones' : 'settles';
+  const pace = Math.abs(over) < 4 ? 'right at its design speed, so it flies its numbers' : over > 0 ? fmt(over) + ' mph over its design speed, so expect extra turn' : fmt(-over) + ' mph under its design speed, so it fades early';
+  $('note').innerHTML = `<b>${esc(S.disc.name || 'This disc')} ${S.disc.n.join(' / ')}</b> is built for about <b>${fmt(f.design)} mph</b>. You are throwing ${pace}. It ${finish} on ${esc(MATS.surfaces[S.surface].label.toLowerCase())}${ghost ? '. Grey line: ghost (' + esc(ghost.label) + ')' : ''}.`;
+}
+
+/* ---------- sync ---------- */
+let pending = false;
+function sync(keepFields) {
+  ALLROWS.forEach(([k, , , , , f]) => { const el = $('r_' + k); if (+el.value !== S[k]) el.value = S[k]; $('o_' + k).textContent = f(S[k]); });
+  $('spinAuto').checked = S.spinAuto;
+  if (!keepFields) { $('dName').value = S.disc.name; ['dS', 'dG', 'dT', 'dF'].forEach((id, i) => $(id).value = S.disc.n[i]); }
+  document.querySelectorAll('#hand button').forEach(b => b.classList.toggle('on', b.dataset.k === S.hand));
+  document.querySelectorAll('#windDir button').forEach(b => b.classList.toggle('on', S.wind > 0 && +b.dataset.a === S.windFrom));
+  $('surface').value = S.surface;
+  $('design').textContent = 'Design speed about ' + fmt(P.CAL.designMph_base + P.CAL.designMph_perSpeed * Math.max(1, Math.min(14, S.disc.n[0]))) + ' mph.';
+  drawBag(); save('fl-sandbox-state', S);
+  $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Pin ghost';
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; flight = simulate(); drawAll(); });
+}
+function drawAll() { drawTop(); drawSide(); drawTime(); drawHud(); drawStats(); }
+const ro = new ResizeObserver(() => { if (flight) drawAll(); });
+['top', 'side', 'time'].forEach(id => ro.observe($(id)));
+sync();
+}
+</script>
+</body>
+</html>
