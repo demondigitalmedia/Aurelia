@@ -26,11 +26,14 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .top h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;letter-spacing:.01em}
 .top h1 b{color:var(--accent)}
 .top p{margin:0;color:var(--soft);font-size:15px}
+.viewsel{margin-left:auto}
+.viewsel button{min-height:40px}
+body.v-form .flightonly{display:none!important}body.v-flight #formCard{display:none}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:8px max(3vw,14px) 24px;max-width:1500px;margin:0 auto}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
 </style>
-<header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. Watch the whole flight.</p></header>
+<header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. Watch the flight and the form behind it.</p><div class="chips viewsel" id="viewSel" role="group" aria-label="Show"></div></header>
 <main class="wrap">
 <section>
 <style>
@@ -44,10 +47,10 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 4px 0;font-size:13px;color:var(--soft)}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 </style>
-<div class="field" id="field"><svg id="top" aria-label="Flight seen from above"></svg>
+<div class="field flightonly" id="field"><svg id="top" aria-label="Flight seen from above"></svg>
 <div class="hud" id="hud"></div>
 <div class="play"><button id="pinBtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><button id="playBtn">Play</button></div></div>
-<div class="legend">
+<div class="legend flightonly">
 <span><i style="background:var(--turn)"></i>Leaning to turn</span>
 <span><i style="background:var(--flat)"></i>Flat</span>
 <span><i style="background:var(--fade)"></i>Leaning to fade</span>
@@ -55,6 +58,55 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 <span><i style="background:var(--slide)"></i>Skuttle (sliding)</span>
 <span><i style="background:var(--roll)"></i>Rolling</span>
 <span>Thicker line = faster · dots every 0.5 s</span>
+</div>
+<style>
+.formcard{margin-top:12px;padding:12px}
+.fhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.fhead h2{margin:0;font-size:24px}
+.fhead p{margin:0;color:var(--soft);font-size:15px}
+.fviews{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:10px}
+.fv{position:relative;height:clamp(300px,46vh,540px);border-radius:12px;overflow:hidden;background:#12201a}
+.fv svg{position:absolute;inset:0;width:100%;height:100%}
+.vchips{position:absolute;left:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap}
+.vchips button{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid rgba(242,246,239,.35);background:rgba(10,30,18,.75);color:#f2f6ef;font:600 14px Barlow,sans-serif;cursor:pointer}
+.vchips button.on{background:#f2f6ef;color:#0d2416}
+.jog{position:sticky;bottom:0;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);padding:10px 2px 8px;margin-top:8px;border-top:1px solid var(--line)}
+#dial{width:116px;height:116px;touch-action:none;cursor:grab;display:block}
+#dial:active{cursor:grabbing}
+.tl{position:relative;height:34px;touch-action:none;cursor:pointer;margin:0 10px}
+.tl .bar,.tl .fill{position:absolute;left:0;top:14px;height:6px;border-radius:3px}
+.tl .bar{right:0;background:var(--line)}
+.tl .fill{background:var(--accent)}
+.tl .mk{position:absolute;top:8px;width:2px;height:18px;margin-left:-1px;background:var(--soft)}
+.tl .knob{position:absolute;top:6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.jr{display:grid;gap:6px}
+.jr .chips button{min-height:36px;padding:0 10px;font-size:14px}
+.jr .pl{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;font-weight:700!important}
+@media(max-width:600px){#dial{width:92px;height:92px}.jr .chips button{min-height:34px;padding:0 8px;font-size:13px}.jog{gap:8px}.tl{margin:0 4px}}
+.cues{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.cues li{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.cues b{display:block;font:700 17px "Barlow Condensed",sans-serif}
+.fkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--soft)}
+.fkey i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.hrow{max-width:420px;margin-top:10px}
+</style>
+<div class="card formcard" id="formCard">
+<div class="fhead"><h2>Form</h2><p id="formSum"></p></div>
+<div class="fviews">
+<div class="fv"><svg id="fv0" aria-label="The thrower, first view"></svg><div class="vchips" data-p="0"></div></div>
+<div class="fv"><svg id="fv1" aria-label="The thrower, second view"></svg><div class="vchips" data-p="1"></div></div>
+</div>
+<div class="fkey"><span><i style="background:#ff7a52"></i>Throwing arm</span><span><i style="background:#ffe45c"></i>Disc and its angle</span><span><i style="background:#f2f6ef;opacity:.6"></i>Hand path (dashed ahead, solid done)</span><span>Dark leg or arm = the far side</span></div>
+<div class="jog">
+<svg id="dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-label="Jog dial: turn it to scrub through the throw" aria-valuemin="0" aria-valuemax="100"></svg>
+<div class="jr">
+<div class="tl" id="tl"><div class="bar"></div><div class="fill" id="tlFill"></div><div id="tlMarks"></div><div class="knob" id="tlKnob"></div></div>
+<div class="chips"><button id="fPlay" class="pl">Play</button><button id="fSpeed" title="Playback speed"></button><span id="keys" class="chips"></span></div>
+</div>
+</div>
+<ul class="cues" id="cues"></ul>
+<div class="row hrow"><label for="r_height">Your height (sets the figure)</label><output id="o_height"></output><input type="range" id="r_height" min="4.8" max="6.8" step="0.05"></div>
+<p class="small" style="margin-top:8px">Form cues are a coaching guide built from established technique and these settings, not physics. The figure is a placeholder rig; your drawn character can take its place on the same skeleton.</p>
 </div>
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:12px}
@@ -65,8 +117,8 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .d.up{color:#2f9e5b}.d.dn{color:var(--accent)}
 .note{margin:12px 0 0;padding:10px 14px;font-size:15px}
 </style>
-<div class="stats" id="stats"></div>
-<p class="note card" id="note"></p>
+<div class="stats flightonly" id="stats"></div>
+<p class="note card flightonly" id="note"></p>
 <style>
 .charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
 @media(max-width:700px){.charts{grid-template-columns:minmax(0,1fr)}}
@@ -75,7 +127,7 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .chart .fig{position:relative;height:190px}
 .chart .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 </style>
-<div class="charts">
+<div class="charts flightonly">
 <div class="card chart"><h2>Side view</h2><div class="fig"><svg id="side" aria-label="Height over the ground along the throw"></svg></div></div>
 <div class="card chart"><h2>Speed, spin and lean over time</h2><div class="fig"><svg id="time" aria-label="Speed, spin and lean over time"></svg></div></div>
 </div>
@@ -156,7 +208,7 @@ const STOCK = [
   { name: 'Rocket', n: [14, 5, -2, 3], la: 10.5 },
 ];
 const DEF = { disc: { name: 'Control', n: [9, 5, -1, 2] }, hand: 'RHBH', arm: 55, spin: spinFor(55), spinAuto: true, hyzer: 0, nose: 8, launch: 10, relH: 4.6, aim: 0, wobble: 0,
-  wind: 0, windFrom: 0, gust: 0, temp: 59, surface: 'short_grass_dry', slope: 0 };
+  wind: 0, windFrom: 0, gust: 0, temp: 59, surface: 'short_grass_dry', slope: 0, view: 'both', fv: ['side', 'behind'], height: 6 };
 let S = load('fl-sandbox-state', DEF); S = Object.assign({}, DEF, S, { disc: Object.assign({}, DEF.disc, S.disc) });
 let MY = load('fl-sandbox-bag', []);
 let ghost = null, flight = null, playT = null, raf = 0;
@@ -201,7 +253,8 @@ $('dName').addEventListener('input', e => { S.disc.name = e.target.value.slice(0
 $('saveDisc').onclick = () => { const nm = (S.disc.name || '').trim() || 'My disc'; MY = MY.filter(d => d.name !== nm); MY.push({ name: nm, n: S.disc.n.slice() }); save('fl-sandbox-bag', MY); S.disc.name = nm; sync(); };
 $('delDisc').onclick = () => { MY = MY.filter(d => d.name !== S.disc.name); save('fl-sandbox-bag', MY); sync(); };
 $('pinBtn').onclick = () => { if (ghost && ghost.key === key()) { ghost = null; } else ghost = Object.assign({ key: key(), label: S.disc.name + ' ' + S.arm + ' mph' }, flight); sync(); };
-$('playBtn').onclick = () => { if (playT != null) { stop(); return; } playT = 0; $('playBtn').textContent = 'Stop'; $('playBtn').classList.add('on'); let last = performance.now();
+$('playBtn').onclick = () => { if (playT != null) { stop(); return; } startFlight(); };
+function startFlight() { if (playT != null || !flight) return; playT = 0; $('playBtn').textContent = 'Stop'; $('playBtn').classList.add('on'); let last = performance.now();
   const step = now => { if (playT == null) return; playT += (now - last) / 1000; last = now; const end = flight.samples[flight.samples.length - 1].t; if (playT > end + 0.6) { stop(); return; } drawTop(); drawHud(); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
 function stop() { playT = null; cancelAnimationFrame(raf); $('playBtn').textContent = 'Play'; $('playBtn').classList.remove('on'); drawTop(); drawHud(); }
 const key = () => JSON.stringify([S.disc.n, S.hand, S.arm, S.spin, S.hyzer, S.nose, S.launch, S.relH, S.aim, S.wobble, S.wind, S.windFrom, S.gust, S.temp, S.surface, S.slope]);
@@ -393,14 +446,457 @@ function sync(keepFields) {
   document.querySelectorAll('#windDir button').forEach(b => b.classList.toggle('on', S.wind > 0 && +b.dataset.a === S.windFrom));
   $('surface').value = S.surface;
   $('design').textContent = 'Design speed about ' + fmt(P.CAL.designMph_base + P.CAL.designMph_perSpeed * Math.max(1, Math.min(14, S.disc.n[0]))) + ' mph.';
+  document.body.className = 'v-' + S.view;
+  document.querySelectorAll('#viewSel button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  document.querySelectorAll('.vchips').forEach(box => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S.fv[box.dataset.p])));
+  $('r_height').value = S.height; $('o_height').textContent = ftIn(S.height);
   drawBag(); save('fl-sandbox-state', S);
   $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Pin ghost';
   if (pending) return; pending = true;
-  requestAnimationFrame(() => { pending = false; flight = simulate(); drawAll(); });
+  requestAnimationFrame(() => { pending = false; flight = simulate(); rig = buildRig(); drawCues(); drawAll(); });
 }
-function drawAll() { drawTop(); drawSide(); drawTime(); drawHud(); drawStats(); }
+function drawAll() { drawTop(); drawSide(); drawTime(); drawHud(); drawStats(); drawForm(); }
 const ro = new ResizeObserver(() => { if (flight) drawAll(); });
-['top', 'side', 'time'].forEach(id => ro.observe($(id)));
+['top', 'side', 'time', 'fv0', 'fv1'].forEach(id => ro.observe($(id)));
+/* ---------- form: a figure that throws these settings ----------
+   Canonical frame: right-handed thrower, target straight up the +y line, release point at (0, 0, release height).
+   Lefties are mirrored and aim is turned in only at draw time. The disc angle at release comes from the engine. */
+const FK = [0, 0.5, 0.62, 0.72, 1], FKN = ['Set', 'Reach back', 'Pocket', 'Release', 'Finish'], FREL = 0.72;
+const DG = Math.PI / 180;
+const va = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vs = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vm = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const vd = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vx = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vl = a => Math.hypot(a[0], a[1], a[2]), vn = a => vm(a, 1 / (vl(a) || 1)), vmix = (a, b, t) => va(a, vm(vs(b, a), t));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const rotZ = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+const yawF = ps => [-Math.sin(ps * DG), Math.cos(ps * DG), 0], yawR = ps => [Math.cos(ps * DG), Math.sin(ps * DG), 0];
+const ftIn = v => { const i = Math.round(v * 12); return Math.floor(i / 12) + "'" + (i % 12) + '"'; };
+// smooth curve through keyed values (numbers or vectors) at uneven phases
+function curve(ts, vals, t) {
+  const n = ts.length; if (t <= ts[0]) return vals[0]; if (t >= ts[n - 1]) return vals[n - 1];
+  let i = 0; while (t > ts[i + 1]) i++;
+  const h = ts[i + 1] - ts[i], s = (t - ts[i]) / h, s2 = s * s, s3 = s2 * s;
+  const one = get => {
+    const a0 = Math.max(0, i - 1), b0 = i + 1, a1 = i, b1 = Math.min(n - 1, i + 2);
+    const m0 = (get(b0) - get(a0)) / (ts[b0] - ts[a0]) * h, m1 = (get(b1) - get(a1)) / (ts[b1] - ts[a1]) * h;
+    return (2 * s3 - 3 * s2 + 1) * get(i) + (s3 - 2 * s2 + s) * m0 + (-2 * s3 + 3 * s2) * get(i + 1) + (s3 - s2) * m1;
+  };
+  return Array.isArray(vals[0]) ? vals[0].map((_, c) => one(j => vals[j][c])) : one(j => vals[j]);
+}
+// two-bone reach: returns [middle joint, end] with the middle joint bending toward the pole
+function ik(root, tgt, a, b, pole) {
+  let d = vs(tgt, root), dl = vl(d);
+  const reach = (a + b) * 0.999;
+  if (dl > reach) { d = vm(d, reach / dl); dl = reach; tgt = va(root, d); }
+  dl = Math.max(dl, Math.abs(a - b) + 1e-3);
+  const u = vm(d, 1 / dl), ca = clamp((a * a + dl * dl - b * b) / (2 * a * dl), -1, 1), h = a * Math.sqrt(1 - ca * ca);
+  let p = vs(pole, vm(u, vd(pole, u))); if (vl(p) < 1e-6) p = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  p = vn(vs(p, vm(u, vd(p, u))));
+  return [va(va(root, vm(u, a * ca)), vm(p, h)), tgt];
+}
+const bend = (a, m, b) => 180 - Math.acos(clamp(vd(vn(vs(a, m)), vn(vs(b, m))), -1, 1)) / DG;
+
+let rig = null, fphi = FREL;
+function buildRig() {
+  const k = S.height / 6, BH = /BH$/.test(S.hand), LH = S.hand[0] === 'L';
+  const Ln = { shin: 1.55 * k, thigh: 1.5 * k, hipW: 0.3 * k, spine: 1.8 * k, neck: 0.3 * k, head: 0.38 * k, shW: 0.62 * k, up: 1.05 * k, fore: 1.05 * k, ankle: 0.08 * k };
+  const A = Ln.up + Ln.fore, LEG = Ln.shin + Ln.thigh, pz0 = Ln.ankle + LEG * 0.99;
+  const e = clamp((S.arm - 22) / 56, 0, 1), steps = S.arm < 34 ? 0 : S.arm < 48 ? 1 : S.arm < 64 ? 3 : 5;
+  // disc angle at release, straight from the engine, turned into the canonical frame
+  const s0 = flight.segs[0];
+  const n = rotZ([s0.nx, s0.ny, s0.nz], S.aim * DG); if (LH) n[0] = -n[0];
+  const bank = Math.atan2(n[0], n[2]) / DG, lam = S.launch * DG;
+  const f = [0, Math.cos(lam), Math.sin(lam)];
+  let Lx = [Math.cos(bank * DG), 0, -Math.sin(bank * DG)]; Lx = vn(vs(Lx, vm(f, vd(f, Lx))));
+  const Hr = [0, 0, S.relH];
+  // height of the launch line at a point, so the reach back and pocket sit low or high with the launch angle
+  const onLine = p => [p[0], p[1], S.relH + (p[1] - Hr[1]) * Math.tan(lam)];
+  const toPlane = p => { const d = vs(p, Hr); return va(Hr, va(vm(f, vd(d, f)), vm(Lx, vd(d, Lx)))); };
+  const torso = (P, psH, psC, hinge, lean) => {
+    const fc0 = yawF(psC), rc = yawR(psC);
+    let up = va(vm([0, 0, 1], Math.cos(hinge * DG)), vm(fc0, Math.sin(hinge * DG)));
+    const tl = lean * DG; up = [up[0] * Math.cos(tl) + up[2] * Math.sin(tl), up[1], -up[0] * Math.sin(tl) + up[2] * Math.cos(tl)];
+    const N = va(P, vm(up, Ln.spine)), rs = vn(vs(rc, vm(up, vd(up, rc)))), fc = vx(up, rs), rh = yawR(psH);
+    return { up, N, rs, fc, RS: va(N, vm(rs, Ln.shW)), LS: vs(N, vm(rs, Ln.shW)), head: va(va(N, vm(up, Ln.neck + Ln.head)), vm(fc, 0.05 * k)), RH: va(P, vm(rh, Ln.hipW)), LH: vs(P, vm(rh, Ln.hipW)) };
+  };
+
+  /* release: the hand must be at the release point, on the launch line, with the engine's disc angle */
+  const yR = BH ? [12 - 12 * e, 48 - 18 * e] : [30 + 10 * e, 12 + 14 * e];  // [hips, chest] facing, degrees left of the target line
+  const leanR = clamp(bank * (BH ? 0.45 : 0.3), -25, 25);
+  let hingeR = 8 + 10 * e, crR = (0.12 + 0.28 * e) * k, rise = 0;
+  const armR = (BH ? 0.9 : 0.82) * A, dirR = vn(BH ? [-0.15, 1, 0] : [0.5, 1, 0]);
+  const shZ = (cr, hg) => torso([0, 0, pz0 - cr], yR[0], yR[1], hg, leanR).RS[2];
+  // posture first: the arm covers what it comfortably can (about 30° down to 40° up), knees and hips cover the rest
+  const lowArm = 0.5 * armR, highArm = 0.65 * armR, z0 = S.relH - shZ(crR, hingeR);
+  if (z0 < -lowArm) { crR = Math.min(1.15 * k, crR + (-lowArm - z0) * 0.7); while (S.relH - shZ(crR, hingeR) < -lowArm - 0.01 && hingeR < 45) hingeR += 1; }
+  else if (z0 > highArm) rise = Math.min(z0 - highArm, 0.12 * k);
+  const pzR = pz0 - crR + rise, tR0 = torso([0, 0, pzR], yR[0], yR[1], hingeR, leanR);
+  const armZ = clamp(S.relH - tR0.RS[2], -0.92 * armR, 0.97 * armR), hl = Math.sqrt(armR * armR - armZ * armZ);
+  const RSr = vs(Hr, [dirR[0] * hl, dirR[1] * hl, armZ]), Pr = va([0, 0, pzR], vs(RSr, tR0.RS));
+  const armUp = Math.asin(armZ / armR) / DG;
+
+  /* stance */
+  const Ls = (1.7 + 1.6 * e) * k + crR * 0.5;
+  const plant = va(Pr, BH ? [0.12 * k, 0.38 * Ls, 0] : [0.25 * k, 0.42 * Ls, 0]); plant[2] = Ln.ankle;
+  const back = va(Pr, BH ? [-0.05 * k, -0.62 * Ls, 0] : [-0.3 * k, -0.58 * Ls, 0]); back[2] = Ln.ankle;
+
+  /* reach back: weight on the back foot, chest coiled away; the hand sits on the launch plane (low reach = rising pull) */
+  const yRB = BH ? [85 + 25 * e, 100 + 70 * e] : [-15 - 20 * e, -35 - 45 * e];
+  const hingeRB = 10 + 10 * e, leanRB = leanR * 0.5, Prb = vmix(back, plant, BH ? 0.2 : 0.28);
+  let crRB = (0.12 + 0.25 * e) * k;
+  const reach = (BH ? 0.95 * (0.75 + 0.25 * e) : 0.78) * A, dirRB = vn(BH ? [-0.12, -1, 0] : [0.65, -0.75, 0]);
+  let hRB, tRB;
+  for (let it = 0; it < 5; it++) {
+    tRB = torso([Prb[0], Prb[1], pz0 - crRB], yRB[0], yRB[1], hingeRB, leanRB);
+    hRB = toPlane(onLine(va(tRB.RS, vm(dirRB, reach))));
+    const lo = tRB.RS[2] - 0.9 * reach;
+    if (hRB[2] < lo - 0.01 && crRB < 1.25 * k) crRB = Math.min(1.25 * k, crRB + (lo - hRB[2]) * 0.8); else break;
+  }
+  { const d = vs(hRB, tRB.RS), l = vl(d); if (l > 0.97 * A) hRB = va(tRB.RS, vm(d, 0.97 * A / l)); }
+
+  /* power pocket: hips open, chest still closed, hand close to the body on the plane */
+  const yPK = BH ? [45 + 5 * e, 92] : [12, -12];
+  const Ppk = vmix(Prb, Pr, 0.6), crPK = Math.max(crRB, crR) + 0.06 * k * e, hingePK = (hingeRB + hingeR) / 2, leanPK = leanR * 0.8;
+  const tPK = torso([Ppk[0], Ppk[1], pz0 - crPK], yPK[0], yPK[1], hingePK, leanPK);
+  const hPK = toPlane(onLine(BH ? va(tPK.RS, vm(tPK.fc, 0.5 * k)) : va(va(tPK.RS, vm(tPK.rs, 0.4 * k)), vm(tPK.fc, -0.05 * k))));
+
+  /* follow-through */
+  const yF = BH ? [-40 - 20 * e, -75 - 25 * e] : [55 + 15 * e, 75 + 20 * e];
+  const Pf = vmix(Pr, plant, 0.75), crF = (0.12 + 0.1 * e) * k, hingeF = 15 + 15 * e, leanF = leanR * 0.4;
+  const tF = torso([Pf[0], Pf[1], pz0 - crF], yF[0], yF[1], hingeF, leanF);
+  const hF = va(tF.RS, vm(vn(BH ? va(va(vm(tF.rs, 0.55), vm(tF.fc, 0.35)), [0, 0, -0.75]) : va(va(vm(tF.rs, -0.85), vm(tF.fc, 0.35)), [0, 0, -0.45])), 0.85 * A));
+  const hMid = va(va(Hr, vm(f, 0.9 * k)), vm(Lx, (BH ? 0.45 : -0.5) * k));
+
+  /* footwork: run-up steps, back foot, plant */
+  const uu = vn([plant[0] - back[0], plant[1] - back[1], 0]), perp = [uu[1], -uu[0], 0], sl = (2.0 + 0.9 * e) * k;
+  const trL = [], trR = [];
+  const dt = steps > 1 ? Math.min(0.12, 0.4 / (steps - 1)) : 0;
+  for (let i = 0; i < steps; i++) {
+    const fromEnd = steps - 1 - i, foot = fromEnd % 2 === 0 ? 'L' : 'R', land = 0.47 - fromEnd * dt, sw = steps > 1 ? dt * 0.9 : 0.22;
+    const pos = va(back, va(vm(uu, -sl * fromEnd), foot === 'R' ? vm(perp, 0.35 * k) : [0, 0, 0]));
+    (foot === 'L' ? trL : trR).push({ lift: land - sw, land, pos });
+  }
+  const iniL = steps ? va(back, vm(uu, -sl * steps)) : back.slice();
+  const iniR = steps ? va(iniL, vm(perp, 0.35 * k)) : va(plant, va(vm(uu, -(0.9 + 0.6 * e) * k), vm(perp, 0.1 * k)));
+  trR.push(steps ? { lift: 0.47, land: 0.6, pos: plant } : { lift: 0.42, land: 0.58, pos: plant });
+  const stepThrough = e > 0.45;
+  const finL = va(plant, va(vm(uu, 0.5 * k), vm(perp, (BH ? -0.6 : -0.5) * k)));
+  if (stepThrough) trL.push({ lift: 0.79, land: 0.96, pos: finL });
+  const footAt = (tr, ini, ph) => {
+    let pos = ini;
+    for (const st of tr) {
+      if (ph < st.lift) return [pos, false];
+      if (ph < st.land) { const t = (ph - st.lift) / (st.land - st.lift), p = vmix(pos, st.pos, smooth(t)); p[2] += Math.sin(Math.PI * t) * Math.min(0.45 * k, 0.12 * vl(vs(st.pos, pos))); return [p, true]; }
+      pos = st.pos;
+    }
+    return [pos, false];
+  };
+  const yawPlant = BH ? 70 : 15, yawBack = BH ? 100 : 40;
+  const footYaw = (foot, ph) => foot === 'L'
+    ? (ph < 0.47 && steps ? 0 : stepThrough && ph > 0.79 ? yawBack + (0 - yawBack) * smooth((ph - 0.79) / 0.17) : yawBack)
+    : (ph < 0.6 ? (steps ? 0 : yawPlant * 0.8) : yawPlant + ((BH ? 5 : 0) - yawPlant) * smooth((ph - 0.66) / 0.25));
+
+  /* keyed channels: set, reach back, pocket, release, finish */
+  const y0 = BH ? (steps >= 3 ? [15, 20] : [65, 70]) : [0, -5];
+  const PXY = [vm(va(iniL, iniR), 0.5), Prb, Ppk, Pr, Pf].map(p => [p[0], p[1]]);
+  const PZ = [pz0 - 0.03 * k, pz0 - crRB, pz0 - crPK, pzR, pz0 - crF];
+  const YH = [y0[0], yRB[0], yPK[0], yR[0], yF[0]], YC = [y0[1], yRB[1], yPK[1], yR[1], yF[1]];
+  const HG = [6, hingeRB, hingePK, hingeR, hingeF], LN = [0, leanRB, leanPK, leanR, leanF];
+  const HT = [0.5, 0.62, 0.72, 0.82, 1], HP = [hRB, hPK, Hr, hMid, hF];
+  const OD = BH ? [[-0.25, 0.85, -0.45], [-0.35, 0.25, -0.9], [0.1, -0.55, -0.8], [0.35, -0.3, -0.85]] : [[-0.6, 0.55, -0.55], [-0.7, 0.2, -0.7], [-0.45, -0.35, -0.8], [0.1, 0.45, -0.85]];
+  const spinN = clamp((S.spin / spinFor(S.arm) - 0.7) / 0.7, 0, 1), kapMax = 20 + 45 * spinN;
+  const DUR = [steps ? 0.3 * steps + 0.3 : 0.6, 0.2 - 0.06 * e, 0.1 - 0.04 * e, 0.55];
+  const timeOf = ph => { let t = 0; for (let i = 0; i < 4; i++) { const a = FK[i], b = FK[i + 1]; if (ph >= b) t += DUR[i]; else { t += DUR[i] * Math.max(0, ph - a) / (b - a); break; } } return t; };
+  const phaseOf = t => { for (let i = 0; i < 4; i++) { if (t <= DUR[i]) return FK[i] + (FK[i + 1] - FK[i]) * t / DUR[i]; t -= DUR[i]; } return 1; };
+  const vft = s0.speed * 1.4667;
+  let cRel = null;
+
+  const pose = ph => {
+    const Pxy = curve(FK, PXY, ph), yh = curve(FK, YH, ph), yc = curve(FK, YC, ph), hg = curve(FK, HG, ph), ln = curve(FK, LN, ph);
+    const P = [Pxy[0], Pxy[1], curve(FK, PZ, ph)];
+    const [fL, airL] = footAt(trL, iniL, ph), [fR, airR] = footAt(trR, iniR, ph);
+    let t = torso(P, yh, yc, hg, ln);
+    const supR = ph >= 0.6 && !airR, supL = ph < 0.6 && !airL;
+    if (supR || supL) {
+      const hip = supR ? t.RH : t.LH, ft = supR ? fR : fL, dh = Math.hypot(hip[0] - ft[0], hip[1] - ft[1]);
+      if (dh < LEG * 0.97) { const mz = ft[2] + Math.sqrt((LEG * 0.995) ** 2 - dh * dh); if (hip[2] > mz) { P[2] -= hip[2] - mz; t = torso(P, yh, yc, hg, ln); } }
+    }
+    const kp = va(yawF(yh), [0, 0, 0.05]);
+    const [kL, fL2] = ik(t.LH, fL, Ln.thigh, Ln.shin, kp), [kR, fR2] = ik(t.RH, fR, Ln.thigh, Ln.shin, kp);
+    const wReach = smooth((ph - 0.34) / 0.16);
+    let h;
+    if (ph < 0.5) h = vmix(va(va(t.N, vm(t.fc, 0.55 * k)), va(vm(t.up, -0.95 * k), vm(t.rs, 0.1 * k))), hRB, wReach);
+    else h = curve(HT, HP, ph);
+    const [eR, hR] = ik(t.RS, h, Ln.up, Ln.fore, BH ? [0, 0.6, -0.8] : vn(va(vm(t.rs, -0.4), [0, -0.2, -1])));
+    const carryO = va(va(t.N, vm(t.fc, 0.5 * k)), va(vm(t.up, -1.1 * k), vm(t.rs, -0.05 * k)));
+    const o = ph < 0.5 ? vmix(carryO, va(t.LS, vm(vn(OD[0]), 0.8 * A)), wReach) : va(t.LS, vm(vn(curve(FK.slice(1), OD, ph)), 0.8 * A));
+    const [eL, hL] = ik(t.LS, o, Ln.up, Ln.fore, vn(va([0, 0, -1], vm(t.rs, -0.4))));
+    let disc = null;
+    if (ph <= FREL) {
+      const nd = vn(vmix([0, 0, 1], n, wReach));
+      let u = vs(hR, eR); u = vn(vs(u, vm(nd, vd(u, nd))));
+      const kap = ph < 0.5 ? 0 : curve([0.5, 0.62, 0.69, FREL], [0.35 * kapMax, kapMax, 0.6 * kapMax, 0], ph) * DG;
+      let bk = vm(f, -1); bk = vn(vs(bk, vm(nd, vd(bk, nd))));
+      u = vn(va(vm(u, Math.cos(kap)), vm(bk, Math.sin(kap))));
+      disc = { c: va(hR, vm(u, 0.33)), n: nd, held: true };
+    } else if (cRel) { const d = (timeOf(ph) - timeOf(FREL)) * vft; if (d < 16) disc = { c: va(cRel, vm(f, d)), n, held: false }; }
+    const tw = (foot, ft) => { const y = footYaw(foot, ph); return va([ft[0], ft[1], Ln.ankle * 0.4], vm(yawF(y), 0.75 * k)); };
+    return { P, t, kL, kR, fL: fL2, fR: fR2, tL: tw('L', fL2), tR: tw('R', fR2), airL, airR, eR, hR, eL, hL, disc, yh, yc, hg, ln, ph };
+  };
+  cRel = pose(FREL).disc.c;
+
+  // the hand path, and the box the whole move fills from above
+  const trail = [];
+  for (let ph = 0.5; ph <= 1.0001; ph += 0.01) trail.push([ph, pose(ph).hR]);
+  const R = { k, BH, LH, e, steps, Ln, A, n, bank, f, Lx, Hr, leanR, hingeR, crR, armUp, Ls, hRB, hPK, reach, yPK, yR, yRB, pose, trail, timeOf, phaseOf, DUR, plant, back, iniL, iniR, trL, trR, yawPlant, yawBack, stepThrough, finL, footYaw };
+  const pr = []; for (let ph = 0; ph <= 1.0001; ph += 0.04) { const p = pose(ph); [p.P, p.hR, p.hL, p.fL, p.fR, p.t.head, p.tL, p.tR].forEach(q => pr.push(q)); }
+  trL.concat(trR).forEach(st => pr.push(st.pos)); pr.push(iniL, iniR, va(Hr, vm(f, 3 * k)));
+  const ab = pr.map(q => projectQ('above', q, R));
+  R.bounds = [Math.min(...ab.map(a => a[0])), Math.min(...ab.map(a => a[1])), Math.max(...ab.map(a => a[0])), Math.max(...ab.map(a => a[1]))];
+  { const us = []; for (let ph = 0.4; ph <= 1.0001; ph += 0.02) { const q = pose(ph); [q.P, q.hR, q.t.head, q.fL, q.fR].forEach(z => us.push(projectQ('side', z, R)[0])); }
+    R.sideU = [Math.min(...us), Math.max(...us)]; }
+  R.meanU = {}; ['behind', 'front'].forEach(v => { const us = []; for (let ph = 0; ph <= 1.0001; ph += 0.1) us.push(projectQ(v, pose(ph).P, R)[0]); R.meanU[v] = us.reduce((a, b) => a + b, 0) / us.length; });
+  const relPose = pose(FREL);
+  R.kneeRel = bend(relPose.t.RH, relPose.kR, relPose.fR);
+  R.elbowRB = bend(pose(0.5).t.RS, pose(0.5).eR, pose(0.5).hR);
+  R.pull = vl(vs(Hr, hRB));
+  return R;
+}
+// camera projections: [screen across, screen up, depth toward the camera]
+function projectQ(view, p, r) {
+  let q = r.LH ? [-p[0], p[1], p[2]] : p;
+  if (view === 'side') return [q[1], q[2], q[0]];
+  if (view === 'behind') return [q[0], q[2], -q[1]];
+  if (view === 'front') return [-q[0], q[2], q[1]];
+  q = rotZ(q, -S.aim * DG); return [q[0], q[1], q[2]];
+}
+
+/* ---------- form drawing ---------- */
+const FONT = `font-family="'Barlow Condensed',sans-serif"`;
+function flabel(x, y, txt, opt = {}) {
+  const tw = txt.length * 7.3 + 12, lx = opt.anchor === 'end' ? x - tw : x;
+  return `<rect x="${lx}" y="${y - 15.5}" width="${tw}" height="21" rx="6" fill="rgba(8,28,16,.8)"/><text x="${lx + 6}" y="${y}" fill="${opt.col || '#f2f6ef'}" font-size="14" font-weight="600" ${FONT}>${esc(txt)}</text>`;
+}
+function drawFV(svg, view, p, idx) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !rig) return;
+  const r = rig, k = r.k, PR = q => projectQ(view, q, r), above = view === 'above';
+  let sc, X, Y, cu = 0;
+  if (above) {
+    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - 90) / (b[3] - b[1] + 1));
+    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = H / 2 + 6 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
+  } else {
+    const span = view === 'side' ? Math.max(6.8 * k, r.sideU[1] - r.sideU[0] + 1.4 * k) : 6.8 * k;
+    sc = Math.min((H - 112) / (7.0 * k), W / span);
+    cu = view === 'side' ? PR(p.P)[0] + ((r.sideU[0] + r.sideU[1]) / 2 - PR(p.P)[0]) * smooth((p.ph - 0.2) / 0.25) : r.meanU[view];
+    const gy = H - 62; X = u => W / 2 + (u - cu) * sc; Y = v => gy - v * sc;
+  }
+  const P2 = q => { const a = PR(q); return [X(a[0]), Y(a[1]), a[2]]; };
+  let o = '';
+  /* ground */
+  if (above) {
+    o += `<rect width="${W}" height="${H}" fill="#1d5a36"/>`;
+    const ft = sc >= 18 ? 1 : 2;
+    for (let y = -60; y <= 20; y += ft) { const a = P2(rotZ([0, y, 0], 0)), b2 = P2([0, y + ft, 0]); if (Math.abs(y / ft) % 2 === 0) o += `<rect x="0" y="${Math.min(a[1], b2[1])}" width="${W}" height="${Math.abs(a[1] - b2[1])}" fill="#21623b" opacity=".6"/>`; }
+    const aimEnd = rotZ([0, 30, 0], -S.aim * DG), tail = P2([0, -40, 0]);
+    o += `<line x1="${tail[0]}" y1="${tail[1]}" x2="${X(aimEnd[0])}" y2="${Y(aimEnd[1])}" stroke="#f2f6ef" stroke-opacity=".45" stroke-dasharray="6 8"/>`;
+    // footprints where each foot lands
+    const fp = (pos, yaw, foot, num, strong) => {
+      const a = P2(pos), dir = PR(va(pos, yawF(yaw))), ang = Math.atan2(-(Y(dir[1]) - a[1]), X(dir[0]) - a[0]) / DG;
+      return `<g transform="translate(${a[0]},${a[1]}) rotate(${-ang + 90})"><ellipse rx="${0.2 * k * sc}" ry="${0.5 * k * sc}" cy="${-0.25 * k * sc}" fill="${foot === 'L' ? '#0b2415' : '#f2f6ef'}" fill-opacity="${strong ? 0.75 : 0.35}" stroke="#f2f6ef" stroke-opacity=".5"/></g>` +
+        (num ? `<text x="${a[0] + 0.45 * k * sc}" y="${a[1] + 4}" fill="#f2f6ef" font-size="12" font-weight="700" ${FONT}>${num}</text>` : '');
+    };
+    const allSteps = r.trL.map(s => ({ ...s, foot: 'L' })).concat(r.trR.map(s => ({ ...s, foot: 'R' }))).sort((a, b) => a.land - b.land);
+    o += fp(r.iniL, r.steps ? 0 : r.yawBack, 'L', '', false) + fp(r.iniR, r.steps ? 0 : r.yawPlant * 0.8, 'R', '', false);
+    allSteps.forEach((s, i) => { const yaw = r.footYaw(s.foot, s.land + 0.001); const key2 = q => vl(vs(q, s.pos)) < 1e-6; o += fp(s.pos, yaw, s.foot, String(i + 1), key2(r.plant) || key2(r.back)); });
+  } else {
+    const gy = Y(0);
+    o += `<rect width="${W}" height="${H}" fill="#12201a"/><rect x="0" y="${gy}" width="${W}" height="${H - gy}" fill="#1d5a36"/><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="#f2f6ef" stroke-opacity=".5"/>`;
+    if (view === 'side') {
+      const u0 = Math.floor(cu - W / 2 / sc), u1 = Math.ceil(cu + W / 2 / sc);
+      for (let u = u0; u <= u1; u++) { const big = u % 5 === 0; o += `<line x1="${X(u)}" x2="${X(u)}" y1="${gy}" y2="${gy + (big ? 10 : 5)}" stroke="#f2f6ef" stroke-opacity=".6"/>`; if (big && u) o += `<text x="${X(u)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" fill-opacity=".75" font-size="12" ${FONT}>${u} ft</text>`; }
+      o += `<line x1="${X(0)}" x2="${X(0)}" y1="${gy + 12}" y2="18" stroke="#f2f6ef" stroke-opacity=".18" stroke-dasharray="3 5"/><text x="${X(0)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" font-size="12" font-weight="700" ${FONT}>release</text>`;
+    } else o += `<line x1="${X(0)}" x2="${X(0)}" y1="${gy}" y2="${gy + 12}" stroke="#f2f6ef" stroke-opacity=".7"/><text x="${X(0)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" fill-opacity=".8" font-size="12" ${FONT}>throw line</text>`;
+    // release height guide
+    const hr = P2(r.Hr);
+    o += `<line x1="0" x2="${hr[0]}" y1="${hr[1]}" y2="${hr[1]}" stroke="#ffe45c" stroke-opacity=".45" stroke-dasharray="4 5"/>`;
+  }
+  /* hand path: dashed ahead, solid where the hand has been */
+  const tp = r.trail.map(([ph, q]) => [ph, P2(q)]);
+  o += `<polyline points="${tp.map(a => a[1][0] + ',' + a[1][1]).join(' ')}" fill="none" stroke="#f2f6ef" stroke-opacity=".35" stroke-width="2" stroke-dasharray="4 5"/>`;
+  const done = tp.filter(a => a[0] <= p.ph + 1e-6);
+  if (done.length > 1) o += `<polyline points="${done.map(a => a[1][0] + ',' + a[1][1]).join(' ')}" fill="none" stroke="#ff7a52" stroke-opacity=".8" stroke-width="2.5"/>`;
+  const rp = P2(r.Hr); o += `<circle cx="${rp[0]}" cy="${rp[1]}" r="4.5" fill="none" stroke="#ffe45c" stroke-width="2"/>`;
+
+  /* the figure, far parts first */
+  const prims = [], LW = Math.max(1, sc);
+  const limb = (a, b, w, col) => { const A2 = P2(a), B2 = P2(b); prims.push([(A2[2] + B2[2]) / 2, `<line x1="${A2[0]}" y1="${A2[1]}" x2="${B2[0]}" y2="${B2[1]}" stroke="#0b2415" stroke-width="${w * LW + 3}" stroke-linecap="round"/><line x1="${A2[0]}" y1="${A2[1]}" x2="${B2[0]}" y2="${B2[1]}" stroke="${col}" stroke-width="${w * LW}" stroke-linecap="round"/>`]); };
+  const t = p.t, near = '#f2f6ef', far = '#93a89a', arm = '#ff7a52', armFar = '#c95a3d';
+  // which side faces the camera: compare depth of the two shoulders
+  const rNear = PR(t.RS)[2] >= PR(t.LS)[2];
+  const cR = rNear ? near : far, cL = rNear ? far : near;
+  limb(t.RH, p.kR, 0.3 * k, cR); limb(p.kR, p.fR, 0.24 * k, cR); limb(p.fR, p.tR, 0.17 * k, cR);
+  limb(t.LH, p.kL, 0.3 * k, cL); limb(p.kL, p.fL, 0.24 * k, cL); limb(p.fL, p.tL, 0.17 * k, cL);
+  limb(t.RS, p.eR, 0.23 * k, rNear ? arm : armFar); limb(p.eR, p.hR, 0.19 * k, rNear ? arm : armFar);
+  limb(t.LS, p.eL, 0.21 * k, cL); limb(p.eL, p.hL, 0.17 * k, cL);
+  { const pts = [t.RS, t.LS, t.LH, t.RH].map(P2), dep = pts.reduce((s, q) => s + q[2], 0) / 4;
+    prims.push([dep, `<polygon points="${pts.map(q => q[0] + ',' + q[1]).join(' ')}" fill="#cbd8ce" stroke="#0b2415" stroke-width="2.5" stroke-linejoin="round"/>`]); }
+  limb(t.N, va(t.N, vm(t.up, r.Ln.neck)), 0.18 * k, near);
+  { const hd = P2(t.head), nose = P2(va(t.head, vm(t.fc, r.Ln.head * 0.95)));
+    prims.push([hd[2] + 0.01, `<circle cx="${hd[0]}" cy="${hd[1]}" r="${r.Ln.head * LW}" fill="#f2f6ef" stroke="#0b2415" stroke-width="2.5"/><circle cx="${nose[0]}" cy="${nose[1]}" r="${Math.max(2, 0.07 * k * LW)}" fill="#0b2415"/>`]); }
+  if (p.disc) {
+    const d = p.disc, a0 = vn(vx(d.n, Math.abs(d.n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), b0 = vx(d.n, a0), rim = [];
+    for (let i = 0; i < 28; i++) { const th = i / 28 * 2 * Math.PI; rim.push(P2(va(d.c, va(vm(a0, 0.345 * Math.cos(th)), vm(b0, 0.345 * Math.sin(th)))))); }
+    const dc = P2(d.c);
+    prims.push([dc[2] + (d.held ? 0.02 : 0), `<polygon points="${rim.map(q => q[0] + ',' + q[1]).join(' ')}" fill="#ffe45c" stroke="#0b2415" stroke-width="2"/>`]);
+  }
+  prims.sort((a, b) => a[0] - b[0]); o += prims.map(q => q[1]).join('');
+
+  /* spin: an arc around the disc just after it leaves the hand, longer for more rpm */
+  if (p.disc && p.ph > FREL - 0.03 && p.ph < FREL + 0.08) {
+    const d = p.disc, a0 = vn(vx(d.n, Math.abs(d.n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), b0 = vx(d.n, a0), sgn = r.BH ? -1 : 1, span = clamp(S.spin / 1800, 0.3, 1) * 5.2, pts = [];
+    for (let i = 0; i <= 20; i++) { const th = sgn * span * i / 20; pts.push(P2(va(d.c, va(vm(a0, 0.52 * Math.cos(th)), vm(b0, 0.52 * Math.sin(th)))))); }
+    const e2 = pts[pts.length - 1], e1 = pts[pts.length - 3];
+    o += `<polyline points="${pts.map(q => q[0] + ',' + q[1]).join(' ')}" fill="none" stroke="#ff5a3c" stroke-width="2.5"/>` +
+      `<circle cx="${e2[0]}" cy="${e2[1]}" r="3.5" fill="#ff5a3c"/><line x1="${e1[0]}" y1="${e1[1]}" x2="${e2[0]}" y2="${e2[1]}" stroke="#ff5a3c" stroke-width="4"/>`;
+  }
+
+  /* angle guides near the hit */
+  const guide = p.ph > 0.55;
+  if (!above && guide) {
+    const n = r.n;
+    if (view === 'side') {
+      const l1 = P2(va(r.Hr, vm(r.f, 2.6 * r.k))), nd = vn([0, n[2], -n[1]]), m1 = P2(vs(r.Hr, vm(nd, 1.1 * r.k))), m2 = P2(va(r.Hr, vm(nd, 1.4 * r.k)));
+      o += `<line x1="${rp[0]}" y1="${rp[1]}" x2="${l1[0]}" y2="${l1[1]}" stroke="#f2f6ef" stroke-width="2" stroke-dasharray="5 4"/><line x1="${m1[0]}" y1="${m1[1]}" x2="${m2[0]}" y2="${m2[1]}" stroke="#ffe45c" stroke-width="3"/>`;
+    } else {
+      const bd = vn([n[2], 0, -n[0]]), m1 = P2(vs(r.Hr, vm(bd, 1.5 * r.k))), m2 = P2(va(r.Hr, vm(bd, 1.5 * r.k)));
+      o += `<line x1="${m1[0]}" y1="${m1[1]}" x2="${m2[0]}" y2="${m2[1]}" stroke="#ffe45c" stroke-width="3"/>`;
+    }
+  }
+  /* labels */
+  const L = [];
+  if (!above) L.push(`release ${fmt(S.relH, 1)} ft`);
+  if (view === 'side') L.push(`launch ${fmt(S.launch, 1)}°, nose ${fmt(S.nose, 1)}°`);
+  if (view === 'behind' || view === 'front') L.push(angleTxt());
+  if (above) L.push(r.steps ? r.steps + ' steps + plant' : 'standstill + plant', S.aim ? 'aim ' + Math.abs(S.aim) + '° ' + (S.aim > 0 ? 'right' : 'left') : 'aim straight');
+  L.forEach((s, i) => o += flabel(W - 8, 58 + i * 25, s, { anchor: 'end', col: i === 0 && !above ? '#ffe45c' : '#f2f6ef' }));
+  if (idx === 0) {
+    const sup = p.ph < 0.6 ? bend(t.LH, p.kL, p.fL) : bend(t.RH, p.kR, p.fR);
+    const dt = rig.timeOf(p.ph) - rig.timeOf(FREL);
+    const when = Math.abs(dt) < 0.004 ? 'release' : fmt(Math.abs(dt), 2) + ' s ' + (dt < 0 ? 'before' : 'after') + ' release';
+    const chips = [phaseName(p.ph), when, 'knee ' + fmt(sup) + '°', 'hinge ' + fmt(p.hg) + '°', 'hips ahead ' + fmt(Math.abs(p.yc - p.yh)) + '°'];
+    let x = 8, y = H - 12; const rows = [];
+    chips.forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8; y -= 25; } rows.push([x, y, c]); x += w + 5; });
+    rows.forEach(([x2, y2, c], i) => o += flabel(x2, y2, c, { col: i === 0 ? '#ff7a52' : '#f2f6ef' }));
+  }
+  svg.innerHTML = o;
+}
+function angleTxt() { const a = Math.abs(S.hyzer); return a < 0.5 ? 'flat release' : a + '° ' + (S.hyzer < 0 ? 'hyzer' : 'anhyzer'); }
+function phaseName(ph) {
+  for (let i = 0; i < 5; i++) if (Math.abs(ph - FK[i]) < 0.012) return FKN[i] === 'Pocket' ? 'Power pocket' : FKN[i] === 'Finish' ? 'Follow-through' : FKN[i];
+  if (ph < 0.34) return rig.steps ? 'Run-up' : 'Set';
+  if (ph < 0.5) return 'Into the reach back';
+  if (ph < 0.62) return 'Plant, hips first';
+  if (ph < FREL) return 'The hit';
+  return 'Follow-through';
+}
+function drawForm() {
+  if (!rig) return;
+  const p = rig.pose(fphi); drawDial();
+  [0, 1].forEach(i => drawFV($('fv' + i), S.fv[i], p, i));
+  $('tlKnob').style.left = (fphi * 100) + '%'; $('tlFill').style.width = (fphi * 100) + '%';
+  $('dial').setAttribute('aria-valuenow', Math.round(fphi * 100)); $('dial').setAttribute('aria-valuetext', phaseName(fphi));
+  document.querySelectorAll('#keys button').forEach((b, i) => b.classList.toggle('on', Math.abs(fphi - FK[i]) < 0.006));
+}
+
+/* ---------- form cues: what each setting asks of the body ---------- */
+function drawCues() {
+  const r = rig, hand = HANDS.find(h => h[0] === S.hand)[1], BH = r.BH, k = r.k;
+  const eff = S.arm < 30 ? 'a touch shot' : S.arm < 45 ? 'a controlled approach' : S.arm < 58 ? 'a solid field throw' : S.arm < 70 ? 'a full-power drive' : 'a max-effort rip';
+  $('formSum').textContent = `${S.arm} mph ${hand.toLowerCase()} with ${S.disc.name || 'this disc'}: ${eff}.`;
+  const C = [];
+  const stance = fmt(r.Ls, 1);
+  C.push(['Footwork', r.steps === 0 ? `Standstill. Feet about ${stance} ft apart; weight starts on the back foot, then a short stride into the plant.`
+    : r.steps === 1 ? `One step into the plant. The back foot loads, then the plant foot lands about ${stance} ft ahead of it.`
+    : r.steps === 3 ? `X-step: step, cross the back foot behind, plant. The plant foot lands about ${stance} ft ahead of the back foot.`
+    : `Two run-up steps into an x-step. Carry the speed into the plant; the plant foot lands about ${stance} ft ahead of the back foot.`]);
+  const dz = r.hRB[2] - S.relH;
+  const hiLo = dz < -0.35 ? `${fmt(-dz, 1)} ft below the release point, so the pull rises low to high` : dz > 0.3 ? `${fmt(dz, 1)} ft above the release point, so the pull runs high to low` : 'about level with the release point, a flat pull';
+  C.push(['Reach back', BH ? `${r.e < 0.3 ? 'Short, elbow soft' : r.e < 0.7 ? 'About three-quarters' : 'Full extension'}: the hand goes back about ${fmt(r.pull, 1)} ft from the release point, ${hiLo}.`
+    : `Arm back to the side with the elbow bent about ${fmt(r.elbowRB)}°, hand ${hiLo}.`]);
+  const sep = Math.abs(r.yPK[1] - r.yPK[0]);
+  C.push(['Hips and shoulders', `Hips open first and lead the shoulders by about ${fmt(sep)}° at the power pocket. ${r.e > 0.6 ? 'Brace the plant leg so the energy goes up the chain.' : 'Smooth weight shift onto the front foot.'}`]);
+  const tall = S.relH > 4.85 * k;
+  C.push(['Release height', `${fmt(S.relH, 1)} ft (${Math.round(S.relH / S.height * 100)}% of your height): plant knee bent about ${fmt(r.kneeRel)}°, hips hinged about ${fmt(r.hingeR)}°` + (r.armUp > 12 ? `, arm angled up about ${fmt(r.armUp)}°.` : r.armUp < -12 ? `, arm angled down about ${fmt(-r.armUp)}°.` : '.') + (tall ? ' Stay tall through the hit.' : S.relH < 3.6 * k ? ' Get low early and stay low through the hit.' : '')]);
+  const ab = Math.abs(S.hyzer), tilt = Math.min(ab, Math.abs(r.leanR)), side = (r.bank > 0) !== r.LH ? 'right' : 'left';
+  C.push(['Disc angle', ab < 0.5 ? 'Flat: shoulders level and the wrist neutral, the disc rides the plane of the pull.'
+    : `${angleTxt()}: tilt your shoulders about ${fmt(tilt)}°, dropping your ${side} side, and roll the wrist the last ${fmt(ab - tilt)}°.`]);
+  const aoa = S.nose - S.launch;
+  C.push(['Nose angle', `Nose ${Math.abs(aoa) < 0.5 ? 'right on' : fmt(Math.abs(aoa), 1) + '° ' + (aoa < 0 ? 'below' : 'above')} the line of the pull. ` +
+    (aoa > 1 ? 'Nose up costs distance and makes it balloon. Keep thumb pressure on top and stop the wrist tipping back.' : aoa < -6 ? 'That much nose down drops it early. Ease the thumb pressure.' : 'Good: thumb on top, wrist level, the disc follows the pull.')]);
+  const ratio = S.spin / spinFor(S.arm), pct = Math.round(Math.abs(ratio - 1) * 100);
+  C.push(['Spin', (ratio > 1.12 ? `${S.spin} rpm is about ${pct}% above normal for ${S.arm} mph: tight power grip, deep in the hand, and a hard wrist snap at the hit.`
+    : ratio < 0.88 ? `${S.spin} rpm is about ${pct}% below normal for ${S.arm} mph: looser or fan grip and a smoother wrist.`
+    : `Normal spin for ${S.arm} mph: firm grip, the wrist uncocks right at the hit.`) + (BH ? '' : ' Two fingers along the inside rim, palm up.')]);
+  C.push(['Aim', S.aim ? `${Math.abs(S.aim)}° ${S.aim > 0 ? 'right' : 'left'}: point the plant foot and hips that way, and the whole throw turns with them.` : 'Plant foot and hips line up with the target line.']);
+  if (S.wobble > 0) C.push(['Clean release', `Off-axis (${fmt(S.wobble, 1)}): the disc is not on the plane of the pull. Keep the wrist and forearm in line with the disc through the hit.`]);
+  C.push([BH ? 'Backhand' : 'Forehand', BH ? 'Pull close to the chest, elbow leads, and the arm extends straight at the target as you hit.' : 'Elbow leads close to the hip, palm up, then forearm and wrist snap through at the hit. The shoulders turn less than on a backhand.']);
+  $('cues').innerHTML = C.map(([h, t]) => `<li><b>${esc(h)}</b>${esc(t)}</li>`).join('');
+}
+
+/* ---------- jog dial, timeline, playback ---------- */
+const FSPD = [[1, '1× speed'], [0.5, '½ speed'], [0.25, '¼ speed'], [0.125, '⅛ speed']];
+let fSpeedI = 2, fPlaying = false, fRaf = 0, dAng = 0, dDrag = false, dLast = 0, dVel = 0, dT = 0, dRaf = 0;
+const TURN = 0.5;  // one full turn of the dial scrubs half the throw
+$('keys').innerHTML = FKN.map((l, i) => `<button data-i="${i}">${l}</button>`).join('');
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopForm(); cancelAnimationFrame(dRaf); fphi = FK[b.dataset.i]; drawForm(); });
+$('tlMarks').innerHTML = FK.map(v => `<div class="mk" style="left:${v * 100}%"></div>`).join('');
+$('viewSel').innerHTML = [['flight', 'Flight'], ['form', 'Form'], ['both', 'Both']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('');
+$('viewSel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.view = b.dataset.v; if (S.view === 'form') stop(); sync(); } });
+document.querySelectorAll('.vchips').forEach(box => {
+  box.innerHTML = [['side', 'Side'], ['behind', 'Behind'], ['front', 'Front'], ['above', 'Above']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('');
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fv = S.fv.slice(); S.fv[box.dataset.p] = b.dataset.v; sync(); });
+});
+$('r_height').addEventListener('input', e => { S.height = +e.target.value; sync(); });
+function drawDial() {
+  let o = `<circle cx="60" cy="60" r="57" fill="var(--bg)" stroke="var(--line)" stroke-width="2"/><g transform="rotate(${dAng / DG} 60 60)">`;
+  for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * Math.PI; o += `<line x1="${60 + 47 * Math.cos(a)}" y1="${60 + 47 * Math.sin(a)}" x2="${60 + 55 * Math.cos(a)}" y2="${60 + 55 * Math.sin(a)}" stroke="var(--soft)" stroke-width="2"/>`; }
+  o += `<circle cx="60" cy="60" r="42" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/><circle cx="60" cy="27" r="7" fill="var(--accent)"/></g>`;
+  o += `<text x="60" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)" ${FONT}>${Math.round(fphi * 100)}%</text>`;
+  $('dial').innerHTML = o;
+}
+const angAt = e => { const b = $('dial').getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2); };
+const wrapA = a => a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
+function turnDial(da) { dAng += da; fphi = clamp(fphi + da / (2 * Math.PI) * TURN, 0, 1); drawDial(); drawForm(); }
+$('dial').addEventListener('pointerdown', e => { e.preventDefault(); $('dial').setPointerCapture(e.pointerId); dDrag = true; dLast = angAt(e); dT = performance.now(); dVel = 0; stopForm(); cancelAnimationFrame(dRaf); });
+$('dial').addEventListener('pointermove', e => { if (!dDrag) return; const a = angAt(e), da = wrapA(a - dLast), now = performance.now(), dt = Math.max(4, now - dT) / 1000; dLast = a; dT = now; dVel = clamp(dVel * 0.5 + (da / dt) * 0.5, -9, 9); turnDial(da); });
+const endDial = () => {
+  if (!dDrag) return; dDrag = false; if (performance.now() - dT > 90) dVel = 0;
+  let last = performance.now();
+  const coast = now => { const dt = (now - last) / 1000; last = now; dVel *= Math.exp(-3 * dt);
+    if (Math.abs(dVel) < 0.3 || (fphi <= 0 && dVel < 0) || (fphi >= 1 && dVel > 0)) return; turnDial(dVel * dt); dRaf = requestAnimationFrame(coast); };
+  dRaf = requestAnimationFrame(coast);
+};
+$('dial').addEventListener('pointerup', endDial); $('dial').addEventListener('pointercancel', endDial);
+$('dial').addEventListener('wheel', e => { e.preventDefault(); stopForm(); turnDial(e.deltaY * 0.004); }, { passive: false });
+$('dial').addEventListener('keydown', e => { const m = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (m) { e.preventDefault(); stopForm(); turnDial(m * 0.25); } });
+{ let tlDrag = false; const seek = e => { const b = $('tl').getBoundingClientRect(); fphi = clamp((e.clientX - b.left) / b.width, 0, 1); drawDial(); drawForm(); };
+  $('tl').addEventListener('pointerdown', e => { tlDrag = true; $('tl').setPointerCapture(e.pointerId); stopForm(); cancelAnimationFrame(dRaf); seek(e); });
+  $('tl').addEventListener('pointermove', e => { if (tlDrag) seek(e); });
+  $('tl').addEventListener('pointerup', () => tlDrag = false); $('tl').addEventListener('pointercancel', () => tlDrag = false); }
+function stopForm() { fPlaying = false; cancelAnimationFrame(fRaf); $('fPlay').textContent = 'Play'; $('fPlay').classList.remove('on'); }
+$('fPlay').onclick = () => {
+  if (fPlaying) { stopForm(); return; } if (!rig) return; if (fphi >= 0.999) fphi = 0;
+  cancelAnimationFrame(dRaf); fPlaying = true; $('fPlay').textContent = 'Pause'; $('fPlay').classList.add('on');
+  let t = rig.timeOf(fphi), last = performance.now(), crossed = fphi >= FREL;
+  const step = now => { if (!fPlaying) return; t += (now - last) / 1000 * FSPD[fSpeedI][0]; last = now;
+    fphi = Math.min(1, rig.phaseOf(t));
+    if (!crossed && fphi >= FREL) { crossed = true; if (S.view === 'both') { stop(); startFlight(); } }
+    dAng += 0.04; drawDial(); drawForm(); if (fphi >= 1) { stopForm(); return; } fRaf = requestAnimationFrame(step); };
+  fRaf = requestAnimationFrame(step);
+};
+const showSpeed = () => $('fSpeed').textContent = FSPD[fSpeedI][1];
+$('fSpeed').onclick = () => { fSpeedI = (fSpeedI + 1) % FSPD.length; showSpeed(); };
+showSpeed(); drawDial();
+
 sync();
 }
 </script>
