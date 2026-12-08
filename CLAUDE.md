@@ -26,3 +26,6 @@ See README.md for the layout, build and test commands.
    - Aim solver: coarser physics step (CAL.stepHz around 150) and memoize per lie, disc and target. The real throw stays at 400 Hz.
    - Benchmark before and after (ms per frame, draw calls, solver ms).
 3. Physics: done in v1.7 (Dec 2026, Damion signed off). Recalibrated for real arm speeds, design speed is now about 36.6 + 2.03 x speed mph, two-sided stall, wobble caps, lift loss after hard knocks. Putt League got the same engine. Waiting on Damion's play testing; tune from his notes.
+4. Flight Sandbox (sandbox/sandbox.html, built by build_sandbox.py into dist/flight-sandbox.html, branch flight-sandbox; published as the "Flightline Flight Sandbox" artifact). One looping stage: flight from above (default) and side, form side, back, front, top, with a jog dial shuttle. Controls change the loop live. Damion signed off on the layout (phone and tablet portrait, Dec 2026).
+   Next phase: free camera placement and comparing his own throw video to the app's form (load clip locally, mark release to sync, overlay or side by side; later in-browser pose detection for joint angles).
+
