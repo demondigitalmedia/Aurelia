@@ -88,14 +88,22 @@ body.formv .flightbtn{display:none}body:not(.formv) .formbtn{display:none}
 .ctl summary::after{content:"+";font-size:22px;color:var(--soft)}
 .ctl details[open] summary::after{content:"\2212"}
 .grp{padding:0 14px 12px;display:grid;gap:10px}
+#throwRows,#airRows,#landRows{display:grid;gap:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
 .row label{font-size:14px;color:var(--soft)}
 .row output{font:700 17px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
 .row input[type=range]{width:100%;height:32px;accent-color:var(--turf2)}
-/* stepper: down on the left, up on the right, hold to keep going */
-.step{grid-column:1/-1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
-.stp{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 24px/1 Barlow,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:grid;place-items:center;padding:0}
-.stp:active{background:var(--turf2);border-color:var(--turf2);color:#fff}
+/* Sonos-style bar: minus on the left, plus on the right, hold to keep going */
+.srow{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:6px}
+.stp{width:40px;height:48px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 30px/1 Barlow,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:grid;place-items:center;padding:0}
+.stp:active{background:var(--line)}
+.pill{position:relative;height:48px;border-radius:24px;background:var(--line);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px}
+.pfill{position:absolute;top:0;bottom:0;background:light-dark(#b4d9c0,#2c6a45);pointer-events:none}
+.pill .plab,.pill output{position:relative;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill .plab{font:600 15px Barlow,sans-serif;color:var(--ink);min-width:0}
+.pill output{font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);flex:0 0 auto}
+.pill input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.pill:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .nstep{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
 .nstep .stp{width:100%;height:38px;border-radius:10px;font-size:21px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -185,7 +193,7 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <div class="card cuecard">
 <div class="fhead"><h2>Form cues</h2><p id="formSum"></p></div>
 <ul class="cues" id="cues"></ul>
-<div class="row hrow"><label for="r_height">Your height (sets the figure)</label><output id="o_height"></output><div class="step"><button class="stp" data-k="height" data-d="-1" aria-label="Height down">−</button><input type="range" id="r_height" min="4.8" max="6.8" step="0.05"><button class="stp" data-k="height" data-d="1" aria-label="Height up">+</button></div></div>
+<div class="srow hrow"><button class="stp" data-k="height" data-d="-1" aria-label="Your height down">−</button><div class="pill"><div class="pfill" id="f_height"></div><span class="plab">Your height</span><output id="o_height"></output><input type="range" id="r_height" min="4.8" max="6.8" step="0.05" aria-label="Your height"></div><button class="stp" data-k="height" data-d="1" aria-label="Your height up">+</button></div>
 <p class="small" style="margin-top:8px">Form cues are a coaching guide built from established technique and these settings, not physics. The figure is a placeholder rig; your drawn character can take its place on the same skeleton.</p>
 </div>
 </section>
@@ -219,15 +227,17 @@ function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch 
 
 /* ---------- controls ---------- */
 const ROWS = {
-  throwRows: [['arm', 'Arm speed', 5, 95, 1, v => v + ' mph'], ['spin', 'Spin', 200, 2200, 10, v => v + ' rpm'], ['hyzer', 'Hyzer ← tilt → Anhyzer', -60, 60, 1, v => v == 0 ? 'flat' : Math.abs(v) + '° ' + (v < 0 ? 'hyzer' : 'anhyzer')],
-    ['nose', 'Nose angle (vs horizon)', -15, 30, 0.5, v => (v > 0 ? '+' : '') + v + '°'], ['launch', 'Launch angle', -10, 40, 0.5, v => v + '°'],
+  throwRows: [['arm', 'Arm speed', 5, 95, 1, v => v + ' mph'], ['spin', 'Spin', 200, 2200, 10, v => v + ' rpm'], ['hyzer', 'Disc angle', -60, 60, 1, v => v == 0 ? 'flat' : Math.abs(v) + '° ' + (v < 0 ? 'hyzer' : 'anhyzer')],
+    ['nose', 'Nose', -15, 30, 0.5, v => (v > 0 ? '+' : '') + v + '°'], ['launch', 'Launch', -10, 40, 0.5, v => v + '°'],
     ['relH', 'Release height', 0.5, 7, 0.1, v => fmt(v, 1) + ' ft'], ['aim', 'Aim', -30, 30, 1, v => v == 0 ? 'straight' : Math.abs(v) + '° ' + (v > 0 ? 'right' : 'left')],
-    ['wobble', 'Off-axis release (wobble)', 0, 3, 0.1, v => v == 0 ? 'clean' : fmt(v, 1)]],
-  airRows: [['wind', 'Wind', 0, 30, 1, v => v == 0 ? 'calm' : v + ' mph'], ['windFrom', 'Wind from', 0, 359, 1, v => windName(v)], ['gust', 'Gusts', 0, 1, 0.05, v => v == 0 ? 'steady' : Math.round(v * 100) + '%'], ['temp', 'Air temperature', 10, 105, 1, v => v + '°F']],
-  landRows: [['slope', 'Ground slope', -25, 25, 1, v => v == 0 ? 'flat' : Math.abs(v) + ' ft per 100 ' + (v > 0 ? 'uphill' : 'downhill')]],
+    ['wobble', 'Wobble', 0, 3, 0.1, v => v == 0 ? 'clean' : fmt(v, 1)]],
+  airRows: [['wind', 'Wind', 0, 30, 1, v => v == 0 ? 'calm' : v + ' mph'], ['windFrom', 'Wind from', 0, 359, 1, v => windName(v)], ['gust', 'Gusts', 0, 1, 0.05, v => v == 0 ? 'steady' : Math.round(v * 100) + '%'], ['temp', 'Air temp', 10, 105, 1, v => v + '°F']],
+  landRows: [['slope', 'Slope', -25, 25, 1, v => v == 0 ? 'flat' : Math.abs(v) + '% ' + (v > 0 ? 'uphill' : 'downhill')]],
 };
-function windName(a) { const n = ['head', 'head, from the right', 'from the right', 'tail, from the right', 'tail', 'tail, from the left', 'from the left', 'head, from the left']; return a + '° (' + n[Math.round(a / 45) % 8] + ')'; }
-const stepper = (k, l, a, b, st) => `<div class="row"><label for="r_${k}">${l}</label><output id="o_${k}"></output><div class="step"><button class="stp" data-k="${k}" data-d="-1" aria-label="${l} down">−</button><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}"><button class="stp" data-k="${k}" data-d="1" aria-label="${l} up">+</button></div></div>`;
+function windName(a) { const n = ['head', 'head right', 'right', 'tail right', 'tail', 'tail left', 'left', 'head left']; return a + '° ' + n[Math.round(a / 45) % 8]; }
+// Sonos-style bar: fills to the level, name on the left and value on the right inside it, minus and plus at the ends
+const stepper = (k, l, a, b, st) => `<div class="srow"><button class="stp" data-k="${k}" data-d="-1" aria-label="${l} down">−</button><div class="pill"><div class="pfill" id="f_${k}"></div><span class="plab">${l}</span><output id="o_${k}"></output><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}" aria-label="${l}"></div><button class="stp" data-k="${k}" data-d="1" aria-label="${l} up">+</button></div>`;
+function pillFill(k, v, a, b) { const el = $('f_' + k); if (!el) return; const z = a < 0 && b > 0 ? 0 : a, P = x => (x - a) / (b - a) * 100; el.style.left = Math.min(P(z), P(v)) + '%'; el.style.width = Math.abs(P(v) - P(z)) + '%'; }
 for (const box in ROWS) $(box).innerHTML = ROWS[box].map(r => stepper(...r)).join('');
 const ALLROWS = [].concat(...Object.values(ROWS));
 function setRow(k, v) { S[k] = v; if (k === 'arm' && S.spinAuto) S.spin = spinFor(S.arm); if (k === 'spin') S.spinAuto = false; sync(); }
@@ -459,7 +469,7 @@ function drawStats() {
 /* ---------- sync ---------- */
 let pending = false;
 function sync(keepFields) {
-  ALLROWS.forEach(([k, , , , , f]) => { const el = $('r_' + k); if (+el.value !== S[k]) el.value = S[k]; $('o_' + k).textContent = f(S[k]); });
+  ALLROWS.forEach(([k, , a, b, , f]) => { const el = $('r_' + k); if (+el.value !== S[k]) el.value = S[k]; $('o_' + k).textContent = f(S[k]); pillFill(k, S[k], a, b); });
   $('spinAuto').checked = S.spinAuto;
   if (!keepFields) { $('dName').value = S.disc.name; ['dS', 'dG', 'dT', 'dF'].forEach((id, i) => $(id).value = S.disc.n[i]); }
   document.querySelectorAll('#hand button').forEach(b => b.classList.toggle('on', b.dataset.k === S.hand));
@@ -469,7 +479,7 @@ function sync(keepFields) {
   document.body.classList.toggle('formv', isForm()); document.body.classList.toggle('pinned', !!S.pinned);
   document.querySelectorAll('#vtabs button[data-v]').forEach(b => { b.classList.toggle('on', b.dataset.v === S.view); b.setAttribute('aria-selected', b.dataset.v === S.view); });
   $('pinView').textContent = S.pinned ? 'Pinned' : 'Pin view'; $('pinView').classList.toggle('on', !!S.pinned);
-  $('r_height').value = S.height; $('o_height').textContent = ftIn(S.height);
+  $('r_height').value = S.height; $('o_height').textContent = ftIn(S.height); pillFill('height', S.height, 4.8, 6.8);
   drawBag(); save('fl-sandbox-state', S);
   $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Pin ghost';
   if (pending) return; pending = true;
