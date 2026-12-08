@@ -39,17 +39,18 @@ body.v-form .flightonly{display:none!important}body.v-flight #formCard{display:n
 <style>
 .field{position:relative;border-radius:14px;overflow:hidden;background:var(--turf);height:min(68vh,760px);min-height:420px}
 .field svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-.hud{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-.hud span{background:rgba(10,30,18,.72);color:var(--chalk);border-radius:8px;padding:3px 8px;font:600 14px/1.3 "Barlow Condensed",sans-serif;white-space:nowrap}
-.play{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
-.play button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--chalk);color:#0d2416;font:700 16px "Barlow Condensed",sans-serif;cursor:pointer}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.hud{flex:1 1 280px;display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6em,1fr));gap:5px;font:600 15px/1.25 "Barlow Condensed",sans-serif}
+.hud span{background:var(--turf);color:var(--chalk);border-radius:8px;padding:4px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play{flex:0 0 auto;display:flex;gap:6px;margin-left:auto}
+.play button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 16px "Barlow Condensed",sans-serif;cursor:pointer}
 .play button.on{background:var(--accent);color:#fff}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 4px 0;font-size:13px;color:var(--soft)}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
 </style>
-<div class="field flightonly" id="field"><svg id="top" aria-label="Flight seen from above"></svg>
-<div class="hud" id="hud"></div>
+<div class="fbar flightonly"><div class="hud" id="hud" aria-live="off"></div>
 <div class="play"><button id="pinBtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><button id="playBtn">Play</button></div></div>
+<div class="field flightonly" id="field"><svg id="top" aria-label="Flight seen from above"></svg></div>
 <div class="legend flightonly">
 <span><i style="background:var(--turn)"></i>Leaning to turn</span>
 <span><i style="background:var(--flat)"></i>Flat</span>
@@ -312,7 +313,7 @@ function drawTop() {
   const pts = flight.segs.concat(ghost ? ghost.segs : []);
   let x0 = -30, x1 = 30, y1 = 120;
   for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
-  const padX = 34, padTop = 52, padBot = 40;
+  const padX = 34, padTop = 34, padBot = 34;
   const sc = Math.min((W - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
   const cx = W / 2 - ((x0 + x1) / 2) * sc;
   const X = x => cx + x * sc, Y = y => H - padBot - y * sc;
@@ -329,7 +330,7 @@ function drawTop() {
   // tee pad
   o += `<rect x="${X(0) - 10}" y="${Y(0) - 3}" width="20" height="${Math.max(12, 10 * sc)}" rx="2" fill="#8d8a83" stroke="#f2f6ef" stroke-opacity=".6"/>`;
   // wind arrow
-  if (S.wind) { const wr = S.windFrom * Math.PI / 180, ax = W - 46, ay = 72, dx = -Math.sin(wr), dy = Math.cos(wr), L = 12 + S.wind; o += `<g stroke="#f2f6ef" stroke-width="3" fill="#f2f6ef"><line x1="${ax - dx * L / 2}" y1="${ay - dy * L / 2}" x2="${ax + dx * L / 2}" y2="${ay + dy * L / 2}"/><circle cx="${ax + dx * L / 2}" cy="${ay + dy * L / 2}" r="4"/></g><text x="${ax}" y="${ay + L / 2 + 22}" text-anchor="middle" fill="#f2f6ef" font-size="13" font-family="'Barlow Condensed',sans-serif">wind ${S.wind} mph</text>`; }
+  if (S.wind) { const wr = S.windFrom * Math.PI / 180, ax = W - 46, ay = 40, dx = -Math.sin(wr), dy = Math.cos(wr), L = 12 + S.wind; o += `<g stroke="#f2f6ef" stroke-width="3" fill="#f2f6ef"><line x1="${ax - dx * L / 2}" y1="${ay - dy * L / 2}" x2="${ax + dx * L / 2}" y2="${ay + dy * L / 2}"/><circle cx="${ax + dx * L / 2}" cy="${ay + dy * L / 2}" r="4"/></g><text x="${ax}" y="${ay + L / 2 + 22}" text-anchor="middle" fill="#f2f6ef" font-size="13" font-family="'Barlow Condensed',sans-serif">wind ${S.wind} mph</text>`; }
   // ghost
   if (ghost) o += `<polyline points="${ghost.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="#0b2415" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>`
     + `<circle cx="${X(ghost.last.x)}" cy="${Y(ghost.last.y)}" r="6" fill="none" stroke="#0b2415" stroke-opacity=".7" stroke-width="2"/>`;
@@ -414,8 +415,8 @@ function drawTime() {
 /* ---------- readouts ---------- */
 function drawHud() {
   const s = playT != null ? sampleAt(playT) : flight.segs[0];
-  const lean = s.lean, leanTxt = Math.abs(lean) < 1 ? 'flat' : fmt(Math.abs(lean)) + '° ' + (lean > 0 ? 'turn side' : 'fade side');
-  $('hud').innerHTML = [(playT != null ? fmt(s.t, 1) + ' s' : 'Release'), fmt(s.speed) + ' mph', fmt(s.spinRpm) + ' rpm', fmt(s.h) + ' ft up', leanTxt, s.mode === 'air' ? '' : ({ skip: 'skipping', slide: 'skuttle', roll: 'rolling' })[s.mode]].filter(Boolean).map(t => `<span>${t}</span>`).join('');
+  const lean = s.lean, leanTxt = Math.abs(lean) < 1 ? 'flat' : fmt(Math.abs(lean)) + '° ' + (lean > 0 ? 'turn' : 'fade');
+  $('hud').innerHTML = [(playT != null ? fmt(s.t, 1) + ' s' : 'Release'), fmt(s.speed) + ' mph', fmt(s.spinRpm) + ' rpm', fmt(s.h) + ' ft up', leanTxt, ({ air: 'flying', skip: 'skipping', slide: 'skuttle', roll: 'rolling' })[s.mode]].map(t => `<span>${t}</span>`).join('');
 }
 function drawStats() {
   const f = flight, g = ghost;
@@ -461,7 +462,7 @@ const ro = new ResizeObserver(() => { if (flight) drawAll(); });
 /* ---------- form: a figure that throws these settings ----------
    Canonical frame: right-handed thrower, target straight up the +y line, release point at (0, 0, release height).
    Lefties are mirrored and aim is turned in only at draw time. The disc angle at release comes from the engine. */
-const FK = [0, 0.5, 0.62, 0.72, 1], FKN = ['Set', 'Reach back', 'Pocket', 'Release', 'Finish'], FREL = 0.72;
+const FK = [0, 0.5, 0.62, 0.72, 1], FKN = ['Set', 'Reach', 'Pocket', 'Release', 'Finish'], FREL = 0.72;
 const DG = Math.PI / 180;
 const va = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], vs = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vm = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const vd = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vx = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -679,13 +680,15 @@ function flabel(x, y, txt, opt = {}) {
 function drawFV(svg, view, p, idx) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !rig) return;
   const r = rig, k = r.k, PR = q => projectQ(view, q, r), above = view === 'above';
+  const nLab = above ? 2 : view === 'side' || view === 'behind' || view === 'front' ? 2 : 1;
+  const top0 = (svg.parentNode.querySelector('.vchips') || {}).offsetHeight || 34, topRes = top0 + 18 + nLab * 25;
   let sc, X, Y, cu = 0;
   if (above) {
-    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - 90) / (b[3] - b[1] + 1));
-    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = H / 2 + 6 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
+    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - topRes - 50) / (b[3] - b[1] + 1));
+    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = (topRes + H - 50) / 2 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
   } else {
     const span = view === 'side' ? Math.max(6.8 * k, r.sideU[1] - r.sideU[0] + 1.4 * k) : 6.8 * k;
-    sc = Math.min((H - 112) / (7.0 * k), W / span);
+    sc = Math.min((H - 62 - topRes) / (6.9 * k), W / span);
     cu = view === 'side' ? PR(p.P)[0] + ((r.sideU[0] + r.sideU[1]) / 2 - PR(p.P)[0]) * smooth((p.ph - 0.2) / 0.25) : r.meanU[view];
     const gy = H - 62; X = u => W / 2 + (u - cu) * sc; Y = v => gy - v * sc;
   }
@@ -777,21 +780,21 @@ function drawFV(svg, view, p, idx) {
   if (view === 'side') L.push(`launch ${fmt(S.launch, 1)}°, nose ${fmt(S.nose, 1)}°`);
   if (view === 'behind' || view === 'front') L.push(angleTxt());
   if (above) L.push(r.steps ? r.steps + ' steps + plant' : 'standstill + plant', S.aim ? 'aim ' + Math.abs(S.aim) + '° ' + (S.aim > 0 ? 'right' : 'left') : 'aim straight');
-  L.forEach((s, i) => o += flabel(W - 8, 58 + i * 25, s, { anchor: 'end', col: i === 0 && !above ? '#ffe45c' : '#f2f6ef' }));
+  L.forEach((s, i) => o += flabel(W - 8, top0 + 30 + i * 25, s, { anchor: 'end', col: i === 0 && !above ? '#ffe45c' : '#f2f6ef' }));
   if (idx === 0) {
     const sup = p.ph < 0.6 ? bend(t.LH, p.kL, p.fL) : bend(t.RH, p.kR, p.fR);
     const dt = rig.timeOf(p.ph) - rig.timeOf(FREL);
     const when = Math.abs(dt) < 0.004 ? 'release' : fmt(Math.abs(dt), 2) + ' s ' + (dt < 0 ? 'before' : 'after') + ' release';
-    const chips = [phaseName(p.ph), when, 'knee ' + fmt(sup) + '°', 'hinge ' + fmt(p.hg) + '°', 'hips ahead ' + fmt(Math.abs(p.yc - p.yh)) + '°'];
+    const chips = [phaseName(p.ph), when === 'release' ? '' : when, 'knee ' + fmt(sup) + '°', 'hinge ' + fmt(p.hg) + '°', 'hips ahead ' + fmt(Math.abs(p.yc - p.yh)) + '°'];
     let x = 8, y = H - 12; const rows = [];
-    chips.forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8; y -= 25; } rows.push([x, y, c]); x += w + 5; });
+    chips.filter(Boolean).forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8; y -= 25; } rows.push([x, y, c]); x += w + 5; });
     rows.forEach(([x2, y2, c], i) => o += flabel(x2, y2, c, { col: i === 0 ? '#ff7a52' : '#f2f6ef' }));
   }
   svg.innerHTML = o;
 }
 function angleTxt() { const a = Math.abs(S.hyzer); return a < 0.5 ? 'flat release' : a + '° ' + (S.hyzer < 0 ? 'hyzer' : 'anhyzer'); }
 function phaseName(ph) {
-  for (let i = 0; i < 5; i++) if (Math.abs(ph - FK[i]) < 0.012) return FKN[i] === 'Pocket' ? 'Power pocket' : FKN[i] === 'Finish' ? 'Follow-through' : FKN[i];
+  for (let i = 0; i < 5; i++) if (Math.abs(ph - FK[i]) < 0.012) return ({ Reach: 'Reach back', Pocket: 'Power pocket', Finish: 'Follow-through' })[FKN[i]] || FKN[i];
   if (ph < 0.34) return rig.steps ? 'Run-up' : 'Set';
   if (ph < 0.5) return 'Into the reach back';
   if (ph < 0.62) return 'Plant, hips first';
@@ -852,7 +855,7 @@ $('tlMarks').innerHTML = FK.map(v => `<div class="mk" style="left:${v * 100}%"><
 $('viewSel').innerHTML = [['flight', 'Flight'], ['form', 'Form'], ['both', 'Both']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('');
 $('viewSel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.view = b.dataset.v; if (S.view === 'form') stop(); sync(); } });
 document.querySelectorAll('.vchips').forEach(box => {
-  box.innerHTML = [['side', 'Side'], ['behind', 'Behind'], ['front', 'Front'], ['above', 'Above']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('');
+  box.innerHTML = [['side', 'Side'], ['behind', 'Back'], ['front', 'Front'], ['above', 'Top']].map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('');
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fv = S.fv.slice(); S.fv[box.dataset.p] = b.dataset.v; sync(); });
 });
 $('r_height').addEventListener('input', e => { S.height = +e.target.value; sync(); });
