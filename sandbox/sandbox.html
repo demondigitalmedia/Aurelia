@@ -94,7 +94,7 @@ body.hast:not(.formv) .tcard{display:grid}
 <svg id="dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-label="Jog dial: turn it to scrub through the throw" aria-valuemin="0" aria-valuemax="100"></svg>
 <div class="tr">
 <div class="tl" id="tl"><div class="bar"></div><div class="fill" id="tlFill"></div><div id="tlMarks"></div><div class="knob" id="tlKnob"></div></div>
-<div class="tbtns"><button id="playBtn" class="pl">Pause</button><button id="spdBtn" title="Playback speed"></button><button id="pinBtn" class="flightbtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><span id="keys" class="tbtns formbtn"></span></div>
+<div class="tbtns"><button id="playBtn" class="pl">Pause</button><button id="spdBtn" title="Playback speed"></button><button id="pinBtn" class="flightbtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><span id="keys" class="tbtns formbtn"></span><button class="gbtn" title="What each setting does">Guide</button></div>
 </div>
 </div>
 </div></section>
@@ -136,8 +136,10 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 .nums4 input{width:100%;min-height:44px;text-align:center;font:700 20px "Barlow Condensed",sans-serif;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .small{font-size:13px;color:var(--soft);margin:0}
+.gtop{display:block;width:calc(100% - 20px);margin:10px 10px 0;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 </style>
 <div class="card ctl" id="ctl">
+<button class="gbtn gtop" title="What each setting does">What do these settings mean?</button>
 <details open><summary>Disc</summary><div class="grp">
 <div class="chips" id="bag"></div>
 <input type="text" id="dName" aria-label="Disc name" placeholder="Name it (any disc, real or made up)">
@@ -169,6 +171,97 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <p class="small" style="margin:10px 4px">Physics: Flightline engine v1.7. Flight numbers are turned into an estimated aerodynamic profile, so every flight here is a prediction, not a measurement. Launcher data will replace the estimates.</p>
 </aside>
 
+<dialog id="guide" aria-labelledby="gTitle">
+<style>
+#guide{width:min(680px,94vw);max-height:88svh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);overflow:hidden}
+#guide::backdrop{background:rgba(5,15,9,.6)}
+#guide .gh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#guide h2{margin:0;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+#guide .gx{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 26px/1 Barlow,sans-serif;cursor:pointer}
+#guide .gnav{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 12px;border-bottom:1px solid var(--line)}#guide .gnav::-webkit-scrollbar{display:none}
+#guide .gnav a{flex:0 0 auto;padding:6px 12px;border-radius:16px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 14px Barlow,sans-serif}
+#guide .gb{overflow-y:auto;max-height:calc(88svh - 118px);padding:4px 16px 18px;overscroll-behavior:contain}
+#guide h3{margin:18px 0 6px;font:700 20px "Barlow Condensed",sans-serif;color:var(--accent)}
+#guide dl{margin:0;display:grid;gap:9px}
+#guide dt{font-weight:700;font-size:16px}
+#guide dd{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink)}
+#guide dd b{font-weight:600}
+#guide .fig2{margin:6px 0 4px;border-radius:12px;background:#1d5a36;padding:6px}
+#guide .fig2 svg{display:block;width:100%;height:auto}
+#guide .cap{font-size:13px;color:var(--soft);margin:4px 0 0}
+</style>
+<div class="gh"><h2 id="gTitle">What each setting does</h2><button class="gx" id="gClose" aria-label="Close guide">×</button></div>
+<nav class="gnav"><a href="#g-disc">Disc</a><a href="#g-throw">Throw</a><a href="#g-launch">Launch vs nose</a><a href="#g-air">Air</a><a href="#g-land">Landing</a><a href="#g-view">Views</a><a href="#g-target">Target</a></nav>
+<div class="gb">
+<h3 id="g-disc">Disc</h3>
+<dl>
+<dt>Speed</dt><dd>How fast the disc wants to be thrown, 1 to 14. Higher speed discs need more arm to fly their numbers. The note under the numbers shows the arm speed this disc is built for.</dd>
+<dt>Glide</dt><dd>How well it holds up in the air, 1 to 7. More glide means more float and carry, especially at low arm speeds.</dd>
+<dt>Turn</dt><dd>What it does early, at high speed. Negative numbers turn toward the anhyzer side (right for a right-hand backhand). 0 holds straight. Thrown faster than its design speed, it turns more.</dd>
+<dt>Fade</dt><dd>What it does at the end as it slows down: hooks toward the hyzer side (left for a right-hand backhand). 0 finishes straight; higher fades harder.</dd>
+<dt>Name and bag</dt><dd>Name any disc, real or made up, and save it to your bag to pull it back later. The bag lives on this device.</dd>
+</dl>
+<h3 id="g-throw">Throw</h3>
+<dl>
+<dt>Hand</dt><dd>Right or left hand, backhand or forehand. It mirrors which way the disc turns and fades, and changes the form shown.</dd>
+<dt>Shape buttons</dt><dd>Quick starting points (flat, touch hyzer, hyzer, anhyzer, roller, spike hyzer). They set the disc angle and, for some, launch, nose and height. Tune from there.</dd>
+<dt>Arm speed</dt><dd>How fast the disc is moving the moment it leaves your hand, in mph. Under the disc's design speed it fades early; over it, it turns more.</dd>
+<dt>Spin</dt><dd>How fast the disc spins, in rpm. More spin keeps it steadier and holding its angle longer. With "Spin follows arm speed" on, spin is set from arm speed for you; move the spin bar and it switches off.</dd>
+<dt>Disc angle</dt><dd>The tilt of the disc side to side at release. Hyzer: the outside edge is down, so it curves toward the fade side. Anhyzer: the outside edge is up, so it curves toward the turn side. Flat: level.</dd>
+<dt>Nose</dt><dd>Where the disc's front edge points, up or down, measured from the horizon. Plus is nose up.</dd>
+<dt>Launch</dt><dd>The direction the disc is travelling as it leaves your hand, up or down from the horizon. 10° means it heads up at 10 degrees. It sets how high the line starts climbing.</dd>
+<dt>Release height</dt><dd>How high off the ground the disc is when you let go, in feet. About 4 to 5 ft for a normal drive, lower for a roller or a low skip.</dd>
+<dt>Aim</dt><dd>Which way you point the throw, left or right of straight down the field.</dd>
+<dt>Wobble</dt><dd>A jerky, off-axis release (often called OAT). 0 is clean. More wobble makes the flight less predictable and wastes some of the throw.</dd>
+</dl>
+<h3 id="g-launch">Launch vs nose</h3>
+<div class="fig2"><svg viewBox="0 0 340 172" role="img" aria-label="Drawn larger to show the idea: the flight path heads up 20 degrees from the horizon while the disc's nose points up 12 degrees, so the disc sits 8 degrees nose down to its path.">
+<line x1="14" y1="130" x2="326" y2="130" stroke="#f2f6ef" stroke-opacity=".55" stroke-dasharray="6 6"/>
+<text x="326" y="148" text-anchor="end" fill="#f2f6ef" fill-opacity=".8" font-size="13" font-family="Barlow,sans-serif">horizon</text>
+<line x1="60" y1="130" x2="288" y2="47" stroke="#ff5a3c" stroke-width="3.5"/><path d="M298 43l-15 -2 6 13z" fill="#ff5a3c"/>
+<text x="14" y="24" fill="#ff5a3c" font-size="16" font-weight="700" font-family="Barlow,sans-serif">Launch: where it's going</text>
+<line x1="130" y1="104" x2="306" y2="67" stroke="#ffe45c" stroke-width="2.5" stroke-dasharray="5 5"/>
+<g transform="translate(130 104) rotate(-12)"><ellipse rx="40" ry="8" fill="#ffe45c" stroke="#0b2415" stroke-width="2"/><circle cx="40" cy="0" r="4.5" fill="#0b2415"/></g>
+<text x="326" y="120" text-anchor="end" fill="#ffe45c" font-size="16" font-weight="700" font-family="Barlow,sans-serif">Nose: where it points</text>
+<path d="M100 130A40 40 0 0 0 97.6 116.3" fill="none" stroke="#ff5a3c" stroke-width="2"/>
+<circle cx="60" cy="130" r="4" fill="#f2f6ef"/><text x="60" y="166" text-anchor="middle" fill="#f2f6ef" font-size="13" font-family="Barlow,sans-serif">release</text>
+<text x="198" y="166" text-anchor="middle" fill="#f2f6ef" font-size="13" font-family="Barlow,sans-serif">nose sits below the path = efficient</text>
+</svg></div>
+<p class="cap">Angles drawn larger than real so the gap is easy to see.</p>
+<dl>
+<dt>The gap between them matters most</dt><dd>Launch is the path; nose is how the disc sits on that path. The default is launch 10°, nose 8°: the nose sits <b>2° down</b> from where the disc is travelling. That slices through the air with less drag and goes farther.</dd>
+<dt>Nose up to the path</dt><dd>Nose higher than launch catches air like a wing pointed up: it climbs, slows, stalls and fades out early. This is the classic distance killer.</dd>
+<dt>Nose down to the path</dt><dd>A little is efficient. A lot drops it fast and low with less glide.</dd>
+<dt>Example</dt><dd>Launch 15°, nose 15°: a high line with the disc flat to its path. Launch 15°, nose 20°: same line but nose up, so it balloons and dies. Launch 5°, nose 3°: a low, penetrating line.</dd>
+</dl>
+<h3 id="g-air">Air</h3>
+<dl>
+<dt>Wind and wind from</dt><dd>Wind speed in mph and the direction it blows from: head (in your face), tail (at your back), left or right. Headwind makes discs act less stable (more turn); tailwind makes them act more stable and drop sooner.</dd>
+<dt>Gusts</dt><dd>How much the wind varies in strength and direction during the flight. 0 is steady.</dd>
+<dt>Air temp</dt><dd>Cold air is thicker: more lift and more drag. Hot air is thinner. 59°F is standard.</dd>
+</dl>
+<h3 id="g-land">Landing</h3>
+<dl>
+<dt>Ground it lands on</dt><dd>Sets what happens after the disc touches down: grass grabs it, hard ground lets it skip and skuttle, some surfaces let it roll.</dd>
+<dt>Slope</dt><dd>The ground's rise along the throw, in percent. Uphill shortens the flight and kills the finish; downhill gives it more time to fly.</dd>
+</dl>
+<h3 id="g-view">Views and playback</h3>
+<dl>
+<dt>Flight: Above and Side</dt><dd>The whole throw from above and from the side. Line colour shows the disc's lean: blue leaning into turn, white flat, orange leaning into fade. Thicker line means faster; dots are every half second.</dd>
+<dt>Form: Side, Back, Front, Top</dt><dd>A figure throwing these settings. "Your height" sizes the figure.</dd>
+<dt>Jog dial and timeline</dt><dd>Turn the dial or drag the timeline to scrub through the throw. Speed button slows the loop.</dd>
+<dt>Pin ghost</dt><dd>Keeps the current flight as a grey line so you can change a setting and compare.</dd>
+<dt>Pinned</dt><dd>Keeps the view on screen while you scroll the controls.</dd>
+</dl>
+<h3 id="g-target">Target</h3>
+<dl>
+<dt>Tap the field</dt><dd>In the Above view, tap a spot. The sandbox finds the easiest throw (least arm speed) that gets this disc there in these conditions.</dd>
+<dt>Stops or Lands</dt><dd>Aim for where it comes to rest, or where it first touches down.</dd>
+<dt>Easiest, Hyzer, Flat, Anny</dt><dd>The best throw of each shape, with its arm speed. The dashed line shows it. Throw it sets every control to match.</dd>
+</dl>
+<p class="cap">Every flight is a prediction from the Flightline engine, not a measurement.</p>
+</div>
+</dialog>
 <section class="info">
 <div class="legend card" style="padding:10px 14px">
 <span><i style="background:var(--turn)"></i>Leaning to turn</span><span><i style="background:var(--flat);outline:1px solid var(--line)"></i>Flat</span><span><i style="background:var(--fade)"></i>Leaning to fade</span><span><i style="background:var(--skip)"></i>Skip or hop</span><span><i style="background:var(--slide)"></i>Skuttle (sliding)</span><span><i style="background:var(--roll)"></i>Rolling</span><span>Thicker line = faster · dots every 0.5 s</span>
@@ -1071,6 +1164,10 @@ $('dial').addEventListener('keydown', e => { const m = { ArrowRight: 1, ArrowUp:
   $('tl').addEventListener('pointerdown', e => { tlDrag = true; $('tl').setPointerCapture(e.pointerId); pause(); seek(e); });
   $('tl').addEventListener('pointermove', e => { if (tlDrag) seek(e); });
   $('tl').addEventListener('pointerup', () => tlDrag = false); $('tl').addEventListener('pointercancel', () => tlDrag = false); }
+document.addEventListener('click', e => { if (e.target.closest('.gbtn')) { const d = $('guide'); try { d.showModal(); } catch (er) { d.setAttribute('open', ''); } } });
+$('gClose').onclick = () => $('guide').close();
+$('guide').addEventListener('click', e => { if (e.target === $('guide')) $('guide').close(); });  // tap outside to close
+$('guide').querySelector('.gnav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); const t = $(a.getAttribute('href').slice(1)), gb = $('guide').querySelector('.gb'); gb.scrollTo({ top: t.getBoundingClientRect().top - gb.getBoundingClientRect().top + gb.scrollTop - 8, behavior: 'smooth' }); });
 requestAnimationFrame(tick);
 
 sync();
