@@ -63,6 +63,23 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .tbtns button.on{background:var(--turf2);border-color:var(--turf2);color:#fff}
 .tbtns .pl{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:64px}
 body.formv .flightbtn{display:none}body:not(.formv) .formbtn{display:none}
+.tcard{display:none;gap:5px;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+body.hast:not(.formv) .tcard{display:grid}
+.tcard .tt{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 14px/1.2 Barlow,sans-serif;color:var(--soft)}
+.tcard .seg{display:flex;flex:0 0 auto;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tcard .seg button{border:0;border-radius:0;min-height:32px;padding:0 10px;font-size:13px}
+.tcard .tbig{font:700 20px/1.15 "Barlow Condensed",sans-serif;color:var(--ink)}
+.tcard .lines{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}.tcard .lines::-webkit-scrollbar{display:none}
+.tcard .lines button{flex:0 0 auto;padding:0 9px}
+.tcard .x{flex:0 0 auto;width:36px;padding:0;font-size:20px}
+.tcard .tsm{font-size:13px;color:var(--soft);line-height:1.35}
+.tcard .tprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.tcard .tprog i{display:block;height:100%;background:var(--accent);width:0}
+.tcard .trow{display:flex;gap:5px;align-items:center}
+.tcard button{min-height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer}
+.tcard button.on{background:var(--turf2);border-color:var(--turf2);color:#fff}
+.tcard button:disabled{opacity:.4;cursor:default}
+.tcard .go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.tcard .sp{flex:1}
 @media(max-width:600px){#dial{width:74px;height:74px}.hud{font-size:14px;grid-template-columns:repeat(3,minmax(0,1fr))}.tbtns button{min-height:34px;padding:0 9px;font-size:13px}}
 </style>
 <header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. It loops while you tune it.</p></header>
@@ -70,7 +87,8 @@ body.formv .flightbtn{display:none}body:not(.formv) .formbtn{display:none}
 <section class="stagecol"><div class="card stage">
 <div class="vtabs" id="vtabs" role="tablist" aria-label="View"><span class="g">Flight</span><button data-v="ftop">Above</button><button data-v="fside">Side</button><span class="g">Form</span><button data-v="side">Side</button><button data-v="behind">Back</button><button data-v="front">Front</button><button data-v="above">Top</button><button class="pin" id="pinView" title="Keep the view on screen while you scroll the controls">Pinned</button></div>
 <div class="hud" id="hud" aria-live="off"></div>
-<div class="view" id="view"><svg id="stageSvg" aria-label="The throw"></svg></div>
+<div class="view" id="view"><svg id="stageSvg" aria-label="The throw. Tap the field to set a target."></svg></div>
+<div class="tcard" id="tcard" aria-live="polite"></div>
 <div class="transport">
 <svg id="dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-label="Jog dial: turn it to scrub through the throw" aria-valuemin="0" aria-valuemax="100"></svg>
 <div class="tr">
@@ -217,7 +235,7 @@ const STOCK = [
   { name: 'Rocket', n: [14, 5, -2, 3], la: 10.5 },
 ];
 const DEF = { disc: { name: 'Control', n: [9, 5, -1, 2] }, hand: 'RHBH', arm: 55, spin: spinFor(55), spinAuto: true, hyzer: 0, nose: 8, launch: 10, relH: 4.6, aim: 0, wobble: 0,
-  wind: 0, windFrom: 0, gust: 0, temp: 59, surface: 'short_grass_dry', slope: 0, view: 'ftop', height: 6, pinned: true };
+  wind: 0, windFrom: 0, gust: 0, temp: 59, surface: 'short_grass_dry', slope: 0, view: 'ftop', height: 6, pinned: true, tgt: null, goal: 'rest' };
 let S = load('fl-sandbox-state', DEF); S = Object.assign({}, DEF, S, { disc: Object.assign({}, DEF.disc, S.disc) });
 if (!['ftop', 'fside', 'side', 'behind', 'front', 'above'].includes(S.view)) S.view = 'ftop';
 let MY = load('fl-sandbox-bag', []);
@@ -288,19 +306,23 @@ $('pinBtn').onclick = () => { if (ghost && ghost.key === key()) { ghost = null; 
 const key = () => JSON.stringify([S.disc.n, S.hand, S.arm, S.spin, S.hyzer, S.nose, S.launch, S.relH, S.aim, S.wobble, S.wind, S.windFrom, S.gust, S.temp, S.surface, S.slope]);
 
 /* ---------- the simulation ---------- */
-function simulate() {
+function params(t) {
   const n = S.disc.n, slope = S.slope / 100, wr = S.windFrom * Math.PI / 180;
-  const r = P.simulate({
-    disc: { speed: n[0], glide: n[1], turn: n[2], fade: n[3] }, hand: S.hand, armSpeed: S.arm, spin: S.spin, hyzer: S.hyzer, nose: S.nose, launchAngle: S.launch,
-    aim: S.aim, releaseHeight: S.relH, wobble: S.wobble, tempF: S.temp, seed: 7,
+  return {
+    disc: { speed: n[0], glide: n[1], turn: n[2], fade: n[3] }, hand: S.hand, armSpeed: t.arm, spin: t.spin, hyzer: t.hyzer, nose: t.nose, launchAngle: t.launch,
+    aim: t.aim, releaseHeight: S.relH, wobble: t.wobble || 0, tempF: S.temp, seed: 7,
     windVec: S.wind ? { x: -Math.sin(wr) * S.wind, y: -Math.cos(wr) * S.wind } : null, gust: S.gust,
     groundFt: (x, y) => y * slope,
     contact: CT.create({ materials: MATS, solidMaterials: MATS.solids, solids: [], surfaceAt: () => S.surface, seed: 7 }),
-  });
+  };
+}
+const TOUCHES = ['land', 'skip', 'hop', 'skuttle', 'roll', 'tombstone', 'dig', 'splash', 'fall'];
+function simulate(t = S) {
+  const n = S.disc.n, slope = S.slope / 100;
+  const r = P.simulate(params(t));
   const ts = P.handInfo(S.hand).turnSide, ground = (x, y) => y * slope;
   // first touch: the flight engine logs 'land' only without the contact engine, so take the first ground contact
-  const TOUCH = ['land', 'skip', 'hop', 'skuttle', 'roll', 'tombstone', 'dig', 'splash', 'fall'];
-  const land = r.events.find(e => TOUCH.includes(e.type)), rest = r.events.find(e => e.type === 'rest');
+  const land = r.events.find(e => TOUCHES.includes(e.type)), rest = r.events.find(e => e.type === 'rest');
   if (land && land.v == null) { const s0 = r.samples.find(q => q.t >= land.t - 1e-6); land.v = s0 ? s0.speed : 0; }
   const cevents = r.events.filter(e => !['release', 'luck', 'scrape'].includes(e.type));
   let mode = 'air';
@@ -337,13 +359,16 @@ function niceStep(range, px) { const raw = range / Math.max(2, px / 70); const p
 /* ---------- top view ---------- */
 function drawTop() {
   const svg = $('stageSvg'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !flight || S.view !== 'ftop') return;
-  const pts = flight.segs.concat(ghost ? ghost.segs : []);
+  const sug = suggestion();
+  const pts = flight.segs.concat(ghost ? ghost.segs : [], sug ? sug.segs : [], S.tgt ? [S.tgt] : []);
   let x0 = -30, x1 = 30, y1 = 120;
   for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
+  y1 = Math.min(1100, y1 * 1.18); x0 -= 15; x1 += 15;  // headroom so a spot past the flight can be tapped
   const padX = 34, padTop = 34, padBot = 34;
   const sc = Math.min((W - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
   const cx = W / 2 - ((x0 + x1) / 2) * sc;
   const X = x => cx + x * sc, Y = y => H - padBot - y * sc;
+  topMap = { cx, sc, H, padBot };
   const narrow = W < 520;
   let o = `<rect width="${W}" height="${H}" fill="#1d5a36"/>`;
   // turf stripes and chalk grid
@@ -361,6 +386,12 @@ function drawTop() {
   // ghost
   if (ghost) o += `<polyline points="${ghost.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="#0b2415" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>`
     + `<circle cx="${X(ghost.last.x)}" cy="${Y(ghost.last.y)}" r="6" fill="none" stroke="#0b2415" stroke-opacity=".7" stroke-width="2"/>`;
+  // the suggested throw to the target (until it is the one being thrown)
+  if (sug) o += `<polyline points="${sug.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="#0b2415" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"/>`
+    + `<polyline points="${sug.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>`;
+  if (S.tgt) { const tx = X(S.tgt.x), ty = Y(S.tgt.y), rr = Math.max(9, (tsol ? tsol.tol : 5) * sc);
+    o += `<circle cx="${tx}" cy="${ty}" r="${rr}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/><path d="M${tx - 14} ${ty}h28M${tx} ${ty - 14}v28" stroke="#fff" stroke-width="2.5"/><circle cx="${tx}" cy="${ty}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="1.5"/>`; }
+  else o += `<text x="10" y="22" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
   // the flight: short segments coloured by lean (air) or by contact mode, width by speed
   const sg = flight.segs, vmax = Math.max(...sg.map(s => s.speed), 1);
   for (let i = 1; i < sg.length; i++) {
@@ -379,7 +410,8 @@ function drawTop() {
   if (flight.fadeS) mark(flight.fadeS, 'Fade starts', 'dot', 'var(--fade)');
   if (flight.land) mark(flight.landS, 'Lands · carry ' + fmt(flight.carry) + ' ft', 'x', '#f2f6ef');
   flight.skips.forEach((e, i) => { if (i < 3) L.push({ x: X(e.x), y: Y(e.y), label: e.type === 'hop' ? 'Hop' : 'Skip', sym: 'dot', color: 'var(--skip)', small: true }); });
-  mark(flight.last, 'Rest ' + fmt(flight.total) + ' ft · ' + lr(flight.last.off), 'disc', 'var(--accent)');
+  const offT = S.tgt ? Math.hypot(flight.last.x - S.tgt.x, flight.last.y - S.tgt.y) : 0;
+  mark(flight.last, 'Rest ' + fmt(flight.total) + ' ft · ' + (S.tgt ? (offT < 1 ? 'on target' : fmt(offT) + ' ft from target') : lr(flight.last.off)), 'disc', 'var(--accent)');
   const used = [];
   for (const m of L) {
     if (m.sym === 'tri') o += `<path d="M${m.x} ${m.y - 7}l6 10h-12z" fill="${m.color}" stroke="#0b2415"/>`;
@@ -399,6 +431,7 @@ function drawTop() {
     o += `<g transform="translate(${X(s.x)},${Y(s.y)})"><ellipse rx="${11 * k}" ry="11" fill="${s.mode === 'air' ? leanColor(s.lean) : MODECOL[s.mode]}" stroke="#0b2415" stroke-width="2"/><line x1="0" y1="0" x2="${9 * k * Math.cos(ang * Math.PI / 180)}" y2="${9 * Math.sin(ang * Math.PI / 180)}" stroke="#0b2415" stroke-width="2.5"/></g>`; }
   svg.innerHTML = o;
 }
+let topMap = null;
 function sampleAt(t) { const sg = flight.segs; let i = sg.findIndex(s => s.t >= t); if (i < 0) i = sg.length - 1; return sg[i]; }
 
 /* ---------- side view ---------- */
@@ -483,7 +516,7 @@ function sync(keepFields) {
   drawBag(); save('fl-sandbox-state', S);
   $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Pin ghost';
   if (pending) return; pending = true;
-  requestAnimationFrame(() => { pending = false; flight = simulate(); rig = buildRig(); tForm = rig.timeOf(fphi); drawCues(); setMarks(); drawAll(); });
+  requestAnimationFrame(() => { pending = false; flight = simulate(); rig = buildRig(); tForm = rig.timeOf(fphi); drawCues(); setMarks(); drawAll(); watchTarget(); });
 }
 function drawAll() { drawSide(); drawTime(); drawStats(); frame(); }
 const ro = new ResizeObserver(() => { if (flight) drawAll(); });
@@ -863,6 +896,101 @@ function drawCues() {
   if (S.wobble > 0) C.push(['Clean release', `Off-axis (${fmt(S.wobble, 1)}): the disc is not on the plane of the pull. Keep the wrist and forearm in line with the disc through the hit.`]);
   C.push([BH ? 'Backhand' : 'Forehand', BH ? 'Pull close to the chest, elbow leads, and the arm extends straight at the target as you hit.' : 'Elbow leads close to the hip, palm up, then forearm and wrist snap through at the hit. The shoulders turn less than on a backhand.']);
   $('cues').innerHTML = C.map(([h, t]) => `<li><b>${esc(h)}</b>${esc(t)}</li>`).join('');
+}
+
+/* ---------- target: tap a spot, get the least-effort throw that gets there ---------- */
+const TG = FlightlineTarget;
+let tsol = null, tjob = null, tprog = 0, tpick = 'best', tkey = '', tTimer = 0;
+// what the answer depends on: the spot, the goal, the disc and the conditions (not the throw controls)
+const condKey = () => JSON.stringify([S.tgt, S.goal, S.disc.n, S.hand, S.relH, S.wind, S.windFrom, S.gust, S.temp, S.surface, S.slope]);
+// one quick throw for the search: same engine at a coarser step, read where it lands and rests
+function quickRun(t) {
+  const hz = P.CAL.stepHz; P.CAL.stepHz = 150;
+  try {
+    const r = P.simulate(params({ arm: t.arm, spin: spinFor(t.arm), hyzer: t.hyzer, nose: t.nose, launch: t.launch, aim: t.aim }));
+    const land = r.events.find(e => TOUCHES.includes(e.type)); let last = r.samples[r.samples.length - 1];
+    for (let i = r.samples.length - 1; i >= 0; i--) if (!r.samples[i].post) { last = r.samples[i]; break; }
+    return { land: land ? { x: land.x, y: land.y } : { x: last.x, y: last.y }, rest: { x: last.x, y: last.y } };
+  } finally { P.CAL.stepHz = hz; }
+}
+// a solver answer snapped to what the controls can hold, nudged to the closest neighbor, then flown at full detail
+function finalize(c) {
+  if (!c) return null;
+  const snap = (v, st) => Math.round(v / st) * st;
+  const base = { hyzer: Math.round(c.hyzer), launch: snap(c.launch, 0.5), nose: snap(c.nose, 0.5) };
+  let best = null;
+  for (const da of [0, -1, 1]) for (const dm of [0, -1, 1]) {
+    const arm = clamp(Math.round(c.arm) + dm, 5, 95), aim = clamp(Math.round(c.aim) + da, -30, 30);
+    const t = Object.assign({ arm, aim, spin: spinFor(arm), wobble: 0 }, base), q = quickRun(t)[S.goal], e = Math.hypot(q.x - S.tgt.x, q.y - S.tgt.y);
+    if (!best || e < best.err - 0.3 || (Math.abs(e - best.err) <= 0.3 && arm < best.t.arm)) best = { t, err: e };
+  }
+  // the one it shows is flown at full detail, exactly as Throw it will fly it
+  const f = simulate(best.t), p = S.goal === 'land' && f.land ? f.landS : f.last;
+  return { t: best.t, f, segs: f.segs, p, err: Math.hypot(p.x - S.tgt.x, p.y - S.tgt.y), reach: c.reach };
+}
+function startSolve() {
+  clearTimeout(tTimer); tjob = null; tsol = null; tprog = 0;
+  if (!S.tgt) { drawTarget(); return; }
+  const n = S.disc.n, key = condKey();
+  tjob = { key, gen: TG.solve({ run: quickRun, target: S.tgt, goal: S.goal, launch: launchFor(n), noseOffset: -2 }) };
+  drawTarget(); stepSolve();
+}
+function stepSolve() {
+  const job = tjob; if (!job) return;
+  const t0 = performance.now();
+  let r;
+  while (performance.now() - t0 < 12) { r = job.gen.next(); if (r.done) break; tprog = Math.min(0.97, r.value / 170); }
+  if (job !== tjob) return;
+  if (r && r.done) {
+    const v = r.value;
+    tsol = { key: job.key, tol: v.tol, dist: v.dist, sims: v.sims, raw: { best: v.best, hyzer: v.lines.hyzer, flat: v.lines.flat, anhyzer: v.lines.anhyzer }, fin: {} };
+    tkey = job.key; tjob = null;
+    if (!tsol.raw[tpick]) tpick = 'best';
+    drawTarget(); if (flight) frame();
+  } else { drawTarget(); requestAnimationFrame(stepSolve); }
+}
+// lines are snapped and verified only when shown, so the first answer comes quickly
+function solOf(k) { if (!tsol || !tsol.raw[k]) return null; if (!tsol.fin[k]) tsol.fin[k] = tsol.raw[k] === tsol.raw.best && tsol.fin.best ? tsol.fin.best : finalize(tsol.raw[k]); return tsol.fin[k]; }
+const pickSol = () => tsol && (solOf(tpick) || solOf('best'));
+const isThrown = c => c && ['arm', 'hyzer', 'launch', 'nose', 'aim'].every(k => Math.abs(S[k] - c.t[k]) < 1e-6) && !S.wobble && S.spinAuto;
+function suggestion() { const c = pickSol(); return S.tgt && c && !isThrown(c) ? c : null; }
+const angTxt = v => Math.abs(v) < 0.5 ? 'flat' : Math.abs(v) + '° ' + (v < 0 ? 'hyzer' : 'anhyzer');
+const aimTxt = v => v === 0 ? 'aim straight' : 'aim ' + Math.abs(v) + '° ' + (v > 0 ? 'right' : 'left');
+function drawTarget() {
+  document.body.classList.toggle('hast', !!S.tgt);
+  const el = $('tcard'); if (!S.tgt) { el.innerHTML = ''; return; }
+  const T = S.tgt, where = fmt(Math.hypot(T.x, T.y)) + ' ft · ' + lr(T.x);
+  const head = `<div class="tt"><span>Target ${where}</span><span class="seg" role="group" aria-label="Aim for where it"><button data-g="rest" class="${S.goal === 'rest' ? 'on' : ''}">Stops</button><button data-g="land" class="${S.goal === 'land' ? 'on' : ''}">Lands</button></span></div>`;
+  if (!tsol) { el.innerHTML = head + `<div class="tsm">Finding the least-effort throw for ${esc(S.disc.name || 'this disc')}…</div><div class="tprog"><i style="width:${Math.round(tprog * 100)}%"></i></div>`; return; }
+  const c = pickSol(), thrown = isThrown(c), t = c.t;
+  const lines = [['best', 'Easiest'], ['hyzer', 'Hyzer'], ['flat', 'Flat'], ['anhyzer', 'Anny']].map(([k, l]) => {
+    const rw = tsol.raw[k], v = !rw || !rw.reach ? null : tsol.fin[k] ? tsol.fin[k].t.arm : Math.round(rw.arm);
+    return `<button data-p="${k}" class="${tpick === k ? 'on' : ''}"${v != null ? '' : ' disabled'}>${l}${v != null ? ' ' + v : ''}</button>`; }).join('');
+  let body;
+  if (!c.reach) body = `<div class="tbig">Out of reach</div><div class="tsm">${esc(S.disc.name || 'This disc')} can't ${S.goal === 'land' ? 'land' : 'stop'} there with any arm speed up to 95 mph. Closest: ${fmt(c.err)} ft away at ${t.arm} mph. Try a ${Math.hypot(c.p.x, c.p.y) < tsol.dist ? 'faster' : 'slower'} disc or move the spot.</div>`;
+  else body = `<div class="tbig">${t.arm} mph · ${angTxt(t.hyzer)} · ${aimTxt(t.aim)}</div><div class="tsm">Launch ${t.launch}°, nose ${t.nose > 0 ? '+' : ''}${t.nose}°, spin ${spinFor(t.arm)} rpm. ${S.goal === 'land' ? 'Lands' : 'Stops'} ${c.err < 1 ? 'on the spot' : fmt(c.err) + ' ft from the spot'}. Least arm speed that gets there.</div>`;
+  el.innerHTML = head + body + `<div class="trow"><div class="lines">${lines}</div><button class="go" id="tGo"${thrown || !c.reach ? ' disabled' : ''}>${thrown ? 'Thrown' : 'Throw it'}</button><button class="x" id="tClr" aria-label="Clear target" title="Clear target">×</button></div>`;
+}
+$('tcard').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.g) { S.goal = b.dataset.g; sync(); }
+  else if (b.dataset.p) { tpick = b.dataset.p; drawTarget(); frame(); }
+  else if (b.id === 'tGo') { const c = pickSol(); Object.assign(S, c.t, { spinAuto: true, wobble: 0 }); playT = 0; playing = true; sync(); }
+  else if (b.id === 'tClr') { S.tgt = null; tsol = null; tjob = null; sync(); }
+});
+$('stageSvg').addEventListener('click', e => {
+  if (S.view !== 'ftop' || !topMap) return;
+  const b = $('stageSvg').getBoundingClientRect(), m = topMap;
+  const x = (e.clientX - b.left - m.cx) / m.sc, y = (m.H - m.padBot - (e.clientY - b.top)) / m.sc;
+  if (y < 12) return;  // behind or on the tee pad
+  S.tgt = { x: Math.round(x), y: Math.round(y) }; tpick = 'best'; sync();
+});
+// re-solve when the spot, the goal, the disc or the conditions change (not when the throw controls move)
+function watchTarget() {
+  const k = condKey();
+  if (!S.tgt) { if (tsol || tjob) { tsol = null; tjob = null; } drawTarget(); return; }
+  if ((tsol && tsol.key === k) || (tjob && tjob.key === k)) { drawTarget(); return; }
+  tjob = null; tsol = null; tprog = 0; drawTarget(); clearTimeout(tTimer); tTimer = setTimeout(startSolve, 250);
 }
 
 /* ---------- the stage: one view, the throw on a loop, a shuttle to scrub it ---------- */
