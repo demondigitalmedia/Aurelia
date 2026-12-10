@@ -91,10 +91,11 @@ body.hast:not(.formv) .tcard{display:grid}
   .tbtns button{min-height:34px;padding:0 10px;font-size:13px}
 }
 </style>
-<header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. It loops while you tune it.</p></header>
+<header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. It loops while you tune it.</p><nav class="appnav" aria-label="Panels"><button class="ico" id="openSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/></svg><span>Settings</span></button><button class="ico" id="openInfo" aria-label="Results and tips" title="Results and tips"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button><button class="ico gbtn" aria-label="What each setting does" title="Guide"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button></nav></header>
 <main class="wrap">
 <section class="stagecol"><div class="card stage">
 <div class="vtabs" id="vtabs" role="tablist" aria-label="View"><span class="g">Flight</span><button data-v="ftop">Above</button><button data-v="fside">Side</button><span class="g">Form</span><button data-v="side">Side</button><button data-v="behind">Back</button><button data-v="front">Front</button><button data-v="above">Top</button><button class="pin" id="pinView" title="Keep the view on screen while you scroll the controls">Pinned</button></div>
+<div class="vwrap" id="vwrap">
 <div class="hud" id="hud" aria-live="off"></div>
 <div class="view" id="view"><svg id="stageSvg" aria-label="The throw. Tap the field to set a target."></svg></div>
 <div class="tcard" id="tcard" aria-live="polite"></div>
@@ -105,6 +106,8 @@ body.hast:not(.formv) .tcard{display:grid}
 <div class="tbtns"><button id="playBtn" class="pl">Pause</button><button id="spdBtn" title="Playback speed"></button><button id="pinBtn" class="flightbtn" title="Keep this flight as a grey ghost to compare against">Ghost</button><span id="keys" class="tbtns formbtn"></span><button class="gbtn" title="What each setting does">Guide</button></div>
 </div>
 </div>
+</div>
+<button class="sbar" id="sbar" aria-label="Results: tap for all results, charts and tips"></button>
 </div></section>
 
 <aside class="ctlcol">
@@ -115,34 +118,28 @@ body.hast:not(.formv) .tcard{display:grid}
 .ctl summary::after{content:"+";font-size:22px;color:var(--soft)}
 .ctl details[open] summary::after{content:"\2212"}
 .grp{padding:0 14px 12px;display:grid;gap:10px}
-#throwRows,#airRows,#landRows{display:grid;gap:8px}
+#throwRows,#airRows,#landRows{display:grid;gap:6px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
 .row label{font-size:14px;color:var(--soft)}
 .row output{font:700 17px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
 .row input[type=range]{width:100%;height:32px;accent-color:var(--turf2)}
 /* Sonos-style bar: minus on the left, plus on the right, hold to keep going */
-.srow{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:6px}
-.stp{width:40px;height:48px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 30px/1 Barlow,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:grid;place-items:center;padding:0}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;gap:4px}
+.stp{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 30px/1 Barlow,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:grid;place-items:center;padding:0}
 @media(hover:hover){.stp:active{background:var(--line)}}
 .stp.held{background:var(--line)}
-.pill{position:relative;height:48px;border-radius:24px;background:var(--line);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px}
+.pill{position:relative;height:44px;border-radius:12px;background:var(--line);overflow:hidden;display:flex;align-items:baseline;justify-content:flex-start;gap:10px;padding:10px 14px 0}
 .pfill{position:absolute;top:0;bottom:0;background:light-dark(#b4d9c0,#2c6a45);pointer-events:none}
 .pill .plab,.pill output{position:relative;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill .plab{font:600 15px Barlow,sans-serif;color:var(--ink);min-width:0}
-.pill output{font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);flex:0 0 auto}
+.pill .plab{font:600 13px Barlow,sans-serif;color:var(--soft);min-width:0}
+.pill output{font:700 21px/1 "Barlow Condensed",sans-serif;color:var(--ink);flex:0 0 auto}
 .pill{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 .pill.drag{outline:3px solid var(--accent);outline-offset:1px}
 /* the native slider stays for the keyboard only; touch and mouse go through the drag handler, which never jumps */
 .pill input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .pill:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .nstep{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
-/* phone: name small above the value so neither gets cut off, even with large system text */
-@media(max-width:600px){
-  .pill{height:52px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 14px}
-  .pill .plab{font:600 12px/1.1 Barlow,sans-serif;color:var(--soft);max-width:100%}
-  .pill output{font:700 20px/1.1 "Barlow Condensed",sans-serif;max-width:100%}
-  .srow{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}.stp{width:44px}
-}
+
 .nstep .stp{width:100%;height:38px;border-radius:10px;font-size:21px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
@@ -158,6 +155,7 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 .gtop{display:block;width:calc(100% - 20px);margin:10px 10px 0;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 </style>
 <div class="card ctl" id="ctl">
+<div class="shead"><span class="grab" aria-hidden="true"></span><b>Settings</b><button id="closeSet" class="done">Done</button></div>
 <button class="gbtn gtop" title="What each setting does">What do these settings mean?</button>
 <details open><summary>Disc</summary><div class="grp">
 <div class="chips" id="bag"></div>
@@ -171,9 +169,12 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <div class="chips"><button id="saveDisc">Save to my bag</button><button id="delDisc">Remove from bag</button></div>
 <p class="small" id="design"></p>
 </div></details>
-<details open><summary>Throw</summary><div class="grp">
+<details open><summary>Throw type</summary><div class="grp">
 <div class="chips" id="hand"></div>
 <div class="chips" id="shape"></div>
+<div id="hgtRow"></div>
+</div></details>
+<details open><summary>Throw</summary><div class="grp">
 <div id="throwRows"></div>
 <label class="chk"><input type="checkbox" id="spinAuto" checked> Spin follows arm speed</label>
 </div></details>
@@ -270,7 +271,8 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <dt>Form: Side, Back, Front, Top</dt><dd>A figure throwing these settings. "Your height" sizes the figure.</dd>
 <dt>Jog dial and timeline</dt><dd>Turn the dial or drag the timeline to scrub through the throw. Speed button slows the loop.</dd>
 <dt>Ghost</dt><dd>Keeps the current flight as a grey line so you can change a setting and compare.</dd>
-<dt>Pinned</dt><dd>Keeps the view on screen while you scroll the controls.</dd>
+<dt>On a phone or tablet</dt><dd>The sliders icon at the top opens Settings over the lower half of the screen; the flight shrinks to stay in view above it, so you can scroll, adjust and watch. Done closes it. The results bar under the field (or the chart icon) opens every result, the charts and the form tips.</dd>
+<dt>Pinned (desktop)</dt><dd>Keeps the view on screen while you scroll the controls.</dd>
 </dl>
 <h3 id="g-target">Target</h3>
 <dl>
@@ -281,7 +283,8 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <p class="cap">Every flight is a prediction from the Flightline engine, not a measurement.</p>
 </div>
 </dialog>
-<section class="info">
+<section class="info" id="info" aria-label="Results and tips">
+<div class="ihead"><b>Results and tips</b><button id="closeInfo" class="done">Done</button></div>
 <div class="legend card" style="padding:10px 14px">
 <span><i style="background:var(--turn)"></i>Leaning to turn</span><span><i style="background:var(--flat);outline:1px solid var(--line)"></i>Flat</span><span><i style="background:var(--fade)"></i>Leaning to fade</span><span><i style="background:var(--skip)"></i>Skip or hop</span><span><i style="background:var(--slide)"></i>Skuttle (sliding)</span><span><i style="background:var(--roll)"></i>Rolling</span><span>Thicker line = faster · dots every 0.5 s</span>
 <span><i style="background:#ff7a52"></i>Throwing arm</span><span><i style="background:#ffe45c"></i>Disc and its angle</span><span>Dashed = hand path ahead</span><span>Darker limb = far side</span>
@@ -319,17 +322,66 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 .cues b{display:block;font:700 17px "Barlow Condensed",sans-serif}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft)}
 .legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
-.hrow{max-width:420px;margin-top:10px}
+.tips summary{cursor:pointer;margin-top:8px;font:700 17px "Barlow Condensed",sans-serif;min-height:40px;display:flex;align-items:center}
 </style>
 <div class="card cuecard">
-<div class="fhead"><h2>Form cues</h2><p id="formSum"></p></div>
-<ul class="cues" id="cues"></ul>
-<div class="srow hrow"><button class="stp" data-k="height" data-d="-1" aria-label="Your height down">−</button><div class="pill"><div class="pfill" id="f_height"></div><span class="plab">Your height</span><output id="o_height"></output><input type="range" id="r_height" min="4.8" max="6.8" step="0.05" aria-label="Your height"></div><button class="stp" data-k="height" data-d="1" aria-label="Your height up">+</button></div>
+<div class="fhead"><h2>Form</h2><p id="formSum"></p></div>
+<details class="tips"><summary>Form tips</summary><ul class="cues" id="cues"></ul></details>
 <p class="small" style="margin-top:8px">Form cues are a coaching guide built from established technique and these settings, not physics. The figure is a placeholder rig; your drawn character can take its place on the same skeleton.</p>
 </div>
 </section>
 </main>
 
+<style>
+/* phone and portrait tablet: an app screen. Title on one line, the grid fills 85% of the height with the
+   readout and playback on it, one line of results under it, and settings and results as panels on demand. */
+.appnav,.ihead,.shead,.sbar{display:none}
+@media(max-width:900px){
+  .top{flex-wrap:nowrap;align-items:center;gap:6px;padding:3px 6px 3px 12px}
+  .top h1{flex:1;min-width:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top p{display:none}
+  .appnav{display:flex;gap:5px;flex:0 0 auto}
+  .ico{height:38px;min-width:38px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;font:600 14px Barlow,sans-serif;cursor:pointer}
+  .ico span{display:none}
+  #openSet{background:var(--accent);border-color:var(--accent);color:#fff}
+  body.set-open #openSet{background:var(--turf2);border-color:var(--turf2)}
+  .wrap{display:block;padding:0 6px}
+  body.pinned .stagecol,.stagecol{position:static;padding-top:0}
+  .stage{padding:4px;gap:4px}
+  .vtabs button{min-height:32px;padding:0 10px;font-size:14px}
+  .vtabs .pin,.tbtns .gbtn,.gtop{display:none}
+  .vwrap{position:relative}
+  .view{height:85vh;height:85dvh;min-height:0}
+  .wrap{padding-bottom:0}
+  .hud{position:absolute;z-index:2;top:6px;left:6px;right:6px;pointer-events:none;display:flex;gap:4px;overflow:hidden;font-size:14px}
+  .hud span{flex:0 0 auto;padding:2px 8px;border-radius:6px;opacity:.93}
+  .transport{position:absolute;z-index:2;left:6px;right:6px;bottom:6px;gap:8px;padding:5px 8px;border-radius:12px;background:rgba(9,26,16,.78);color:#f2f6ef}
+  .transport .tbtns button{color:#f2f6ef;border-color:rgba(242,246,239,.3);min-height:34px;padding:0 10px;font-size:13px}
+  .transport .tbtns .pl{color:#fff}
+  #dial{width:50px;height:50px}.tl{height:24px;margin:0 6px}
+  .tcard{position:absolute;z-index:3;left:6px;right:6px;bottom:calc(var(--tb, 0px) + 10px);box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  .sbar{display:flex;align-items:center;gap:12px;width:100%;margin-top:3px;min-height:31px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font:500 14px Barlow,sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer;text-align:left}
+  .sbar b{color:var(--ink);font:700 16px "Barlow Condensed",sans-serif}
+  .sbar i{margin-left:auto;font-style:normal;font-size:22px;color:var(--ink)}
+  /* settings sheet */
+  .ctlcol{position:fixed;z-index:20;left:0;right:0;bottom:0;top:auto;height:56vh;height:56dvh;max-height:none;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .22s ease;visibility:hidden}
+  body.set-open .ctlcol{transform:none;visibility:visible}
+  .ctl{border:0;border-radius:0}
+  .shead{display:flex;position:sticky;top:0;z-index:3;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 8px 16px;background:var(--panel);border-bottom:1px solid var(--line);font:700 20px "Barlow Condensed",sans-serif}
+  .grab{position:absolute;left:50%;top:4px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:var(--line)}
+  .done{min-height:40px;padding:0 18px;border-radius:20px;border:0;background:var(--turf2);color:#fff;font:700 15px Barlow,sans-serif;cursor:pointer}
+  .ctl summary{padding:10px 16px;min-height:44px}
+  .grp{padding:0 12px 10px;gap:8px}
+  body.set-open .view{height:calc(44vh - 98px);height:calc(44dvh - 98px)}
+  body.set-open .transport,body.set-open .tcard,body.set-open .sbar{display:none}
+  /* results and tips */
+  .info{position:fixed;z-index:25;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:0 10px 24px;display:none;align-content:start}
+  body.info-open .info{display:grid}
+  .ihead{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;padding:10px 4px;background:var(--bg);font:700 22px "Barlow Condensed",sans-serif}
+}
+@media(max-width:900px) and (min-width:520px){.ico span{display:inline}}
+@media (prefers-reduced-motion:reduce){.ctlcol{transition:none}}
+</style>
 <!--ENGINES-->
 
 <script>
@@ -367,7 +419,9 @@ const ROWS = {
 };
 function windName(a) { const n = ['head', 'head right', 'right', 'tail right', 'tail', 'tail left', 'left', 'head left']; return a + '° ' + n[Math.round(a / 45) % 8]; }
 // Sonos-style bar: fills to the level, name on the left and value on the right inside it, minus and plus at the ends
-const stepper = (k, l, a, b, st) => `<div class="srow"><button class="stp" data-k="${k}" data-d="-1" aria-label="${l} down">−</button><div class="pill"><div class="pfill" id="f_${k}"></div><span class="plab">${l}</span><output id="o_${k}"></output><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}" aria-label="${l}"></div><button class="stp" data-k="${k}" data-d="1" aria-label="${l} up">+</button></div>`;
+// the number sits on the left where a thumb on the buttons can't cover it; minus and plus are on the right
+const stepper = (k, l, a, b, st) => `<div class="srow"><div class="pill"><div class="pfill" id="f_${k}"></div><output id="o_${k}"></output><span class="plab">${l}</span><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}" aria-label="${l}"></div><button class="stp" data-k="${k}" data-d="-1" aria-label="${l} down">−</button><button class="stp" data-k="${k}" data-d="1" aria-label="${l} up">+</button></div>`;
+$('hgtRow').innerHTML = stepper('height', 'Your height (sizes the figure)', 4.8, 6.8, 0.05);
 function pillFill(k, v, a, b) { const el = $('f_' + k); if (!el) return; const z = a < 0 && b > 0 ? 0 : a, P = x => (x - a) / (b - a) * 100; el.style.left = Math.min(P(z), P(v)) + '%'; el.style.width = Math.abs(P(v) - P(z)) + '%'; }
 for (const box in ROWS) $(box).innerHTML = ROWS[box].map(r => stepper(...r)).join('');
 const ALLROWS = [].concat(...Object.values(ROWS));
@@ -507,7 +561,7 @@ function drawTop() {
   let x0 = -30, x1 = 30, y1 = 120;
   for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
   y1 = Math.min(1100, y1 * 1.18); x0 -= 15; x1 += 15;  // headroom so a spot past the flight can be tapped
-  const padX = 34, padTop = 34, padBot = 34;
+  const padX = 34, padTop = 34 + INS.t, padBot = 34 + INS.b;
   const sc = Math.min((W - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
   const cx = W / 2 - ((x0 + x1) / 2) * sc;
   const X = x => cx + x * sc, Y = y => H - padBot - y * sc;
@@ -534,7 +588,7 @@ function drawTop() {
     + `<polyline points="${sug.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>`;
   if (S.tgt) { const tx = X(S.tgt.x), ty = Y(S.tgt.y), rr = Math.max(9, (tsol ? tsol.tol : 5) * sc);
     o += `<circle cx="${tx}" cy="${ty}" r="${rr}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/><path d="M${tx - 14} ${ty}h28M${tx} ${ty - 14}v28" stroke="#fff" stroke-width="2.5"/><circle cx="${tx}" cy="${ty}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="1.5"/>`; }
-  else o += `<text x="10" y="${H - 10}" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
+  else o += `<text x="10" y="${H - 10 - INS.b}" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
   // the flight: short segments coloured by lean (air) or by contact mode, width by speed
   const sg = flight.segs, vmax = Math.max(...sg.map(s => s.speed), 1);
   for (let i = 1; i < sg.length; i++) {
@@ -575,6 +629,7 @@ function drawTop() {
   svg.innerHTML = o;
 }
 let topMap = null;
+const INS = { t: 0, b: 0 };  // phone layout: the readout and playback sit on the grid; drawings keep clear of them
 function sampleAt(t) { const sg = flight.segs; let i = sg.findIndex(s => s.t >= t); if (i < 0) i = sg.length - 1; return sg[i]; }
 
 /* ---------- side view ---------- */
@@ -583,7 +638,7 @@ function drawSide(svg = $('side'), big = false) {
   const sg = flight.segs, gs = ghost ? ghost.segs : [];
   const xmax = Math.max(100, ...sg.map(s => s.along), ...gs.map(s => s.along)), hmax = Math.max(10, ...sg.map(s => s.z), ...gs.map(s => s.z), 0);
   const hmin = Math.min(0, ...sg.map(s => s.z), ...gs.map(s => s.z));
-  const pl = 34, pb = 22, pt = 10, X = v => pl + v / xmax * (W - pl - 10), Y = v => H - pb - (v - hmin) / (hmax - hmin + 2) * (H - pb - pt);
+  const pl = 34, pb = 22 + (big ? INS.b : 0), pt = 10 + (big ? INS.t : 0), X = v => pl + v / xmax * (W - pl - 10), Y = v => H - pb - (v - hmin) / (hmax - hmin + 2) * (H - pb - pt);
   let o = '';
   const sy = niceStep(hmax - hmin, H / 1.4); for (let v = Math.ceil(hmin / sy) * sy; v <= hmax; v += sy) o += `<line x1="${pl}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
   const sx = niceStep(xmax, W); for (let v = 0; v <= xmax; v += sx) o += `<text x="${X(v)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
@@ -630,6 +685,7 @@ function drawStats() {
     ['Max turn', f.maxTurn, ' ft', g && g.maxTurn], ['Apex', f.apex.h, ' ft', g && g.apex.h], ['Hang time', f.land ? f.land.t : f.raw.flightTime, ' s', g && (g.land ? g.land.t : g.raw.flightTime), null, 1],
     ['After landing', f.total - f.carry, ' ft', g && g.total - g.carry], ['Landing speed', f.land ? f.land.v : 0, ' mph', g && g.land && g.land.v],
   ];
+  $('sbar').innerHTML = `<span><b>${fmt(f.carry)}</b> carry</span><span><b>${fmt(f.total)}</b> rest</span><span><b>${lr(f.last.off)}</b></span><span><b>${fmt(f.apex.h)}</b> apex</span><span><b>${fmt(f.land ? f.land.t : f.raw.flightTime, 1)} s</b></span><i aria-hidden="true">›</i>`;
   $('stats').innerHTML = items.map(([lab, v, u, gv, fx, d]) => {
     const txt = fx ? fx(v) : fmt(v, d || 0) + u;
     let delta = '';
@@ -886,16 +942,16 @@ function drawFV(svg, view, p, idx) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !rig) return;
   const r = rig, k = r.k, PR = q => projectQ(view, q, r), above = view === 'above';
   const nLab = above ? 2 : view === 'side' || view === 'behind' || view === 'front' ? 2 : 1;
-  const top0 = 0, topRes = 22 + nLab * 25;
+  const top0 = INS.t, topRes = INS.t + 22 + nLab * 25, bot = INS.b;
   let sc, X, Y, cu = 0;
   if (above) {
-    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - topRes - 20) / (b[3] - b[1] + 1));
-    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = (topRes + H - 20) / 2 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
+    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - topRes - 20 - bot) / (b[3] - b[1] + 1));
+    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = (topRes + H - 20 - bot) / 2 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
   } else {
     const span = view === 'side' ? Math.max(6.8 * k, r.sideU[1] - r.sideU[0] + 1.4 * k) : 6.8 * k;
-    sc = Math.min((H - 40 - topRes) / (6.9 * k), W / span);
+    sc = Math.min((H - 40 - bot - topRes) / (6.9 * k), W / span);
     cu = view === 'side' ? PR(p.P)[0] + ((r.sideU[0] + r.sideU[1]) / 2 - PR(p.P)[0]) * smooth((p.ph - 0.2) / 0.25) : r.meanU[view];
-    const gy = H - 40; X = u => W / 2 + (u - cu) * sc; Y = v => gy - v * sc;
+    const gy = H - 40 - bot; X = u => W / 2 + (u - cu) * sc; Y = v => gy - v * sc;
   }
   const P2 = q => { const a = PR(q); return [X(a[0]), Y(a[1]), a[2]]; };
   let o = '';
@@ -991,7 +1047,7 @@ function drawFV(svg, view, p, idx) {
     const dt = rig.timeOf(p.ph) - rig.timeOf(FREL);
     const when = Math.abs(dt) < 0.004 ? 'release' : fmt(Math.abs(dt), 2) + ' s ' + (dt < 0 ? 'before' : 'after') + ' release';
     const chips = [phaseName(p.ph), when === 'release' ? '' : when, 'knee ' + fmt(sup) + '°', 'hinge ' + fmt(p.hg) + '°', 'hips ahead ' + fmt(Math.abs(p.yc - p.yh)) + '°'];
-    let x = 8, y = H - 12; const rows = [];
+    let x = 8, y = H - 12 - bot; const rows = [];
     chips.filter(Boolean).forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8; y -= 25; } rows.push([x, y, c]); x += w + 5; });
     rows.forEach(([x2, y2, c], i) => o += flabel(x2, y2, c, { col: i === 0 ? '#ff7a52' : '#f2f6ef' }));
   }
@@ -1166,8 +1222,15 @@ function drawDial() {
   o += `<text x="60" y="67" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)" ${FONT}>${isForm() ? Math.round(fphi * 100) + '%' : fmt(playT, 1) + ' s'}</text>`;
   $('dial').innerHTML = o;
 }
+const APP = matchMedia('(max-width: 900px)');
+function measureInsets() {
+  if (!APP.matches) { INS.t = INS.b = 0; return; }
+  const tr = document.querySelector('.transport'), on = tr.offsetParent !== null;
+  const tc = $('tcard'); INS.t = $('hud').offsetHeight + 10; INS.b = (on ? tr.offsetHeight + 12 : 6) + (tc.offsetParent !== null && tc.offsetHeight ? tc.offsetHeight + 4 : 0);
+  $('vwrap').style.setProperty('--tb', (on ? tr.offsetHeight + 6 : 0) + 'px');
+}
 function frame() {
-  drawStage(); drawHud(); drawDial();
+  measureInsets(); drawStage(); drawHud(); drawDial();
   const f = frac(); $('tlKnob').style.left = (f * 100) + '%'; $('tlFill').style.width = (f * 100) + '%';
   $('dial').setAttribute('aria-valuenow', Math.round(f * 100)); $('dial').setAttribute('aria-valuetext', isForm() ? phaseName(fphi) : fmt(playT, 1) + ' seconds');
   document.querySelectorAll('#keys button').forEach((b, i) => b.classList.toggle('on', Math.abs(fphi - FK[i]) < 0.006));
@@ -1217,6 +1280,18 @@ document.addEventListener('click', e => { if (e.target.closest('.gbtn')) { const
 $('gClose').onclick = () => $('guide').close();
 $('guide').addEventListener('click', e => { if (e.target === $('guide')) $('guide').close(); });  // tap outside to close
 $('guide').querySelector('.gnav').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); const t = $(a.getAttribute('href').slice(1)), gb = $('guide').querySelector('.gb'); gb.scrollTo({ top: t.getBoundingClientRect().top - gb.getBoundingClientRect().top + gb.scrollTop - 8, behavior: 'smooth' }); });
+// phone panels: settings slide up over the lower half (the grid shrinks to stay fully in view above them);
+// results and tips open full screen. Done closes either one.
+const panel = (cls, on) => { document.body.classList.toggle(cls, on); requestAnimationFrame(() => { if (flight) frame(); }); };
+$('openSet').onclick = () => { panel('info-open', false); panel('set-open', !document.body.classList.contains('set-open')); };
+$('closeSet').onclick = () => panel('set-open', false);
+$('openInfo').onclick = $('sbar').onclick = () => { panel('set-open', false); panel('info-open', true); requestAnimationFrame(drawAll); };
+$('closeInfo').onclick = () => panel('info-open', false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { panel('set-open', false); panel('info-open', false); } });
+{ const KEY = 'fl-sandbox-open'; let open = {}; try { open = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  document.querySelectorAll('#ctl details').forEach(d => { const k = d.querySelector('summary').textContent.trim();
+    if (k in open) d.open = open[k];
+    d.addEventListener('toggle', () => { open[k] = d.open; try { localStorage.setItem(KEY, JSON.stringify(open)); } catch (e) {} }); }); }
 requestAnimationFrame(tick);
 
 sync();
