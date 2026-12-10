@@ -48,6 +48,7 @@ h1,h2,.num{font-family:"Barlow Condensed",system-ui,sans-serif}
 .view{position:relative;height:min(64vh,700px);min-height:380px;border-radius:10px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
 .view svg{position:absolute;inset:0;width:100%;height:100%}
 @media(max-width:900px){.view{height:clamp(220px,36svh,440px);min-height:0}}
+@media(max-width:600px){.view{height:clamp(190px,29svh,320px)}}
 .transport{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
 #dial{width:96px;height:96px;touch-action:none;cursor:grab;display:block}
 #dial:active{cursor:grabbing}
@@ -81,7 +82,14 @@ body.hast:not(.formv) .tcard{display:grid}
 .tcard button:disabled{opacity:.4;cursor:default}
 .tcard .go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .tcard .sp{flex:1}
-@media(max-width:600px){#dial{width:74px;height:74px}.hud{font-size:14px;grid-template-columns:repeat(3,minmax(0,1fr))}.tbtns button{min-height:34px;padding:0 9px;font-size:13px}}
+@media(max-width:600px){
+  .stage{padding:6px;gap:5px}
+  .vtabs{gap:4px}.vtabs button{min-height:34px;padding:0 10px;font-size:14px}.vtabs .g{font-size:11px;margin:0 0 0 4px}
+  .hud{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;font-size:14px}.hud::-webkit-scrollbar{display:none}
+  .hud span{flex:0 0 auto;padding:2px 8px;border-radius:6px}
+  #dial{width:58px;height:58px}.transport{gap:8px}.tl{height:26px;margin:0 6px}
+  .tbtns button{min-height:34px;padding:0 10px;font-size:13px}
+}
 </style>
 <header class="top"><h1>Flightline <b>Flight Sandbox</b></h1><p>Set the disc and the throw. It loops while you tune it.</p></header>
 <main class="wrap">
@@ -94,7 +102,7 @@ body.hast:not(.formv) .tcard{display:grid}
 <svg id="dial" viewBox="0 0 120 120" role="slider" tabindex="0" aria-label="Jog dial: turn it to scrub through the throw" aria-valuemin="0" aria-valuemax="100"></svg>
 <div class="tr">
 <div class="tl" id="tl"><div class="bar"></div><div class="fill" id="tlFill"></div><div id="tlMarks"></div><div class="knob" id="tlKnob"></div></div>
-<div class="tbtns"><button id="playBtn" class="pl">Pause</button><button id="spdBtn" title="Playback speed"></button><button id="pinBtn" class="flightbtn" title="Keep this flight as a grey ghost to compare against">Pin ghost</button><span id="keys" class="tbtns formbtn"></span><button class="gbtn" title="What each setting does">Guide</button></div>
+<div class="tbtns"><button id="playBtn" class="pl">Pause</button><button id="spdBtn" title="Playback speed"></button><button id="pinBtn" class="flightbtn" title="Keep this flight as a grey ghost to compare against">Ghost</button><span id="keys" class="tbtns formbtn"></span><button class="gbtn" title="What each setting does">Guide</button></div>
 </div>
 </div>
 </div></section>
@@ -115,15 +123,26 @@ body.hast:not(.formv) .tcard{display:grid}
 /* Sonos-style bar: minus on the left, plus on the right, hold to keep going */
 .srow{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:6px}
 .stp{width:40px;height:48px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 30px/1 Barlow,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:grid;place-items:center;padding:0}
-.stp:active{background:var(--line)}
+@media(hover:hover){.stp:active{background:var(--line)}}
+.stp.held{background:var(--line)}
 .pill{position:relative;height:48px;border-radius:24px;background:var(--line);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px}
 .pfill{position:absolute;top:0;bottom:0;background:light-dark(#b4d9c0,#2c6a45);pointer-events:none}
 .pill .plab,.pill output{position:relative;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill .plab{font:600 15px Barlow,sans-serif;color:var(--ink);min-width:0}
 .pill output{font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);flex:0 0 auto}
-.pill input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.pill{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.pill.drag{outline:3px solid var(--accent);outline-offset:1px}
+/* the native slider stays for the keyboard only; touch and mouse go through the drag handler, which never jumps */
+.pill input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .pill:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .nstep{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+/* phone: name small above the value so neither gets cut off, even with large system text */
+@media(max-width:600px){
+  .pill{height:52px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:0 14px}
+  .pill .plab{font:600 12px/1.1 Barlow,sans-serif;color:var(--soft);max-width:100%}
+  .pill output{font:700 20px/1.1 "Barlow Condensed",sans-serif;max-width:100%}
+  .srow{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}.stp{width:44px}
+}
 .nstep .stp{width:100%;height:38px;border-radius:10px;font-size:21px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
@@ -250,7 +269,7 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <dt>Flight: Above and Side</dt><dd>The whole throw from above and from the side. Line colour shows the disc's lean: blue leaning into turn, white flat, orange leaning into fade. Thicker line means faster; dots are every half second.</dd>
 <dt>Form: Side, Back, Front, Top</dt><dd>A figure throwing these settings. "Your height" sizes the figure.</dd>
 <dt>Jog dial and timeline</dt><dd>Turn the dial or drag the timeline to scrub through the throw. Speed button slows the loop.</dd>
-<dt>Pin ghost</dt><dd>Keeps the current flight as a grey line so you can change a setting and compare.</dd>
+<dt>Ghost</dt><dd>Keeps the current flight as a grey line so you can change a setting and compare.</dd>
 <dt>Pinned</dt><dd>Keeps the view on screen while you scroll the controls.</dd>
 </dl>
 <h3 id="g-target">Target</h3>
@@ -354,6 +373,30 @@ for (const box in ROWS) $(box).innerHTML = ROWS[box].map(r => stepper(...r)).joi
 const ALLROWS = [].concat(...Object.values(ROWS));
 function setRow(k, v) { S[k] = v; if (k === 'arm' && S.spinAuto) S.spin = spinFor(S.arm); if (k === 'spin') S.spinAuto = false; sync(); }
 ALLROWS.forEach(([k]) => $('r_' + k).addEventListener('input', e => setRow(k, +e.target.value)));
+// Dragging a bar: nothing happens on touch-down or a tap. A mostly vertical move is a scroll and is left to the page.
+// Only a clearly sideways drag changes the value, and it moves from the current value by how far you slide.
+{ let d = null;
+  document.addEventListener('pointerdown', e => {
+    const pill = e.target.closest('.pill'); if (!pill || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const inp = pill.querySelector('input'), k = inp.id.slice(2), r = ALLROWS.find(q => q[0] === k);
+    d = { pill, k, r, id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: S[k], w: pill.getBoundingClientRect().width, on: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (!d.on) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { d = null; return; }   // a scroll
+      if (Math.abs(dx) < 12 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;           // not sure yet
+      d.on = true; d.x0 = e.clientX; d.pill.classList.add('drag'); try { d.pill.setPointerCapture(e.pointerId); } catch (er) {}
+    }
+    e.preventDefault();
+    const [, , a, b, st] = d.r, span = (b - a) * (e.pointerType === 'mouse' ? 1 : 0.8);
+    let v = clamp(Math.round((d.v0 + (e.clientX - d.x0) / d.w * span) / st) * st, a, b);
+    if (+v.toFixed(3) !== S[d.k]) setRow(d.k, +v.toFixed(3));
+  }, { passive: false });
+  const end = e => { if (d && e.pointerId === d.id) { d.pill.classList.remove('drag'); d = null; } };
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end, true));
+}
 // taps step by the slider's own step (bigger for spin and wind direction); hold repeats and speeds up
 const TAP = { spin: 20, windFrom: 15 };
 function bump(k, d) {
@@ -366,10 +409,16 @@ function bump(k, d) {
 }
 { let rep = 0, wait = 0;
   const stopRep = () => { clearTimeout(wait); clearInterval(rep); };
-  document.addEventListener('pointerdown', e => { const b = e.target.closest('.stp'); if (!b) return; e.preventDefault(); stopRep();
-    const go = () => bump(b.dataset.k, +b.dataset.d); go();
-    let n = 0; wait = setTimeout(() => { rep = setInterval(() => { go(); if (++n === 12) { clearInterval(rep); rep = setInterval(go, 45); } }, 110); }, 420); });
-  ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(t => document.addEventListener(t, stopRep, true));
+  let tap = null;  // a touch on a button waiting to become a tap or a hold
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('.stp'); if (!b) return; stopRep();
+    const go = () => bump(b.dataset.k, +b.dataset.d), hold = () => { let n = 0; rep = setInterval(() => { go(); if (++n === 12) { clearInterval(rep); rep = setInterval(go, 45); } }, 110); };
+    if (e.pointerType === 'mouse') { e.preventDefault(); go(); wait = setTimeout(hold, 420); return; }
+    tap = { b, id: e.pointerId, x: e.clientX, y: e.clientY, held: false };
+    wait = setTimeout(() => { if (!tap) return; tap.held = true; b.classList.add('held'); go(); hold(); }, 450); });
+  document.addEventListener('pointermove', e => { if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) { tap.b.classList.remove('held'); tap = null; stopRep(); } });
+  document.addEventListener('pointerup', e => { if (tap && e.pointerId === tap.id) { if (!tap.held && e.target.closest('.stp') === tap.b) bump(tap.b.dataset.k, +tap.b.dataset.d); tap.b.classList.remove('held'); tap = null; } stopRep(); }, true);
+  ['pointercancel', 'blur'].forEach(t => document.addEventListener(t, () => { if (tap) tap.b.classList.remove('held'); tap = null; stopRep(); }, true));
+  document.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') stopRep(); }, true);
   document.addEventListener('click', e => { const b = e.target.closest('.stp'); if (b && e.detail === 0) bump(b.dataset.k, +b.dataset.d); });  // keyboard
   document.addEventListener('contextmenu', e => { if (e.target.closest('.stp')) e.preventDefault(); }); }
 $('spinAuto').addEventListener('change', e => { S.spinAuto = e.target.checked; if (S.spinAuto) S.spin = spinFor(S.arm); sync(); });
@@ -485,7 +534,7 @@ function drawTop() {
     + `<polyline points="${sug.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>`;
   if (S.tgt) { const tx = X(S.tgt.x), ty = Y(S.tgt.y), rr = Math.max(9, (tsol ? tsol.tol : 5) * sc);
     o += `<circle cx="${tx}" cy="${ty}" r="${rr}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/><path d="M${tx - 14} ${ty}h28M${tx} ${ty - 14}v28" stroke="#fff" stroke-width="2.5"/><circle cx="${tx}" cy="${ty}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="1.5"/>`; }
-  else o += `<text x="10" y="22" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
+  else o += `<text x="10" y="${H - 10}" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
   // the flight: short segments coloured by lean (air) or by contact mode, width by speed
   const sg = flight.segs, vmax = Math.max(...sg.map(s => s.speed), 1);
   for (let i = 1; i < sg.length; i++) {
@@ -608,7 +657,7 @@ function sync(keepFields) {
   $('pinView').textContent = S.pinned ? 'Pinned' : 'Pin view'; $('pinView').classList.toggle('on', !!S.pinned);
   $('r_height').value = S.height; $('o_height').textContent = ftIn(S.height); pillFill('height', S.height, 4.8, 6.8);
   drawBag(); save('fl-sandbox-state', S);
-  $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Pin ghost';
+  $('pinBtn').textContent = ghost && ghost.key === key() ? 'Clear ghost' : 'Ghost';
   if (pending) return; pending = true;
   requestAnimationFrame(() => { pending = false; flight = simulate(); rig = buildRig(); tForm = rig.timeOf(fphi); drawCues(); setMarks(); drawAll(); watchTarget(); });
 }
