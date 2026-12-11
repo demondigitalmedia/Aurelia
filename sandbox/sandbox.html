@@ -96,6 +96,7 @@ body.hast:not(.formv) .tcard{display:grid}
 <section class="stagecol" id="stagecol"><div class="card stage">
 <div class="vtabs" id="vtabs" role="tablist" aria-label="View"><span class="g">Flight</span><button data-v="ftop">Above</button><button data-v="fside">Side</button><span class="g">Form</span><button data-v="side">Side</button><button data-v="behind">Back</button><button data-v="front">Front</button><button data-v="above">Top</button><button class="pin" id="pinView" title="Keep the view on screen while you scroll the controls">Pinned</button></div>
 <div class="vwrap" id="vwrap">
+<button id="drawBtn" class="drawbtn" aria-label="Show or hide the controls" aria-controls="ctl" title="Controls"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="17" r="2.3"/></svg></button>
 <div class="hud" id="hud" aria-live="off"></div>
 <div class="view" id="view"><svg id="stageSvg" aria-label="The throw. Tap the field to set a target."></svg></div>
 <div class="tcard" id="tcard" aria-live="polite"></div>
@@ -110,7 +111,7 @@ body.hast:not(.formv) .tcard{display:grid}
 <button class="sbar" id="sbar" aria-label="Results: tap for all results, charts and tips"></button>
 </div></section>
 
-<aside class="ctlcol">
+<aside class="ctlcol" id="ctlcol">
 <style>
 .ctl details{border-bottom:1px solid var(--line)}
 .ctl details:last-child{border:0}
@@ -134,7 +135,7 @@ body.hast:not(.formv) .tcard{display:grid}
 .pill .plab{font:600 13px Barlow,sans-serif;color:var(--soft);min-width:0}
 .pill output{font:700 21px/1 "Barlow Condensed",sans-serif;color:var(--ink);flex:0 0 auto}
 .pill{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
-.pill.drag{outline:3px solid var(--accent);outline-offset:1px}
+.srow.drag .pill,.ctl .srow.drag{outline:3px solid var(--accent);outline-offset:1px;border-radius:10px}
 /* the native slider stays for the keyboard only; touch and mouse go through the drag handler, which never jumps */
 .pill input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .pill:focus-within{outline:3px solid var(--accent);outline-offset:2px}
@@ -155,7 +156,7 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 .gtop{display:block;width:calc(100% - 20px);margin:10px 10px 0;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
 </style>
 <div class="card ctl" id="ctl">
-<div class="shead"><span class="grab" aria-hidden="true"></span><b>Settings</b><button id="closeSet" class="done">Done</button></div>
+<div class="shead"><b>Controls</b><button id="closeSet" class="done" aria-label="Hide the controls">Hide</button></div>
 <button class="gbtn gtop" title="What each setting does">What do these settings mean?</button>
 <details open><summary>Disc</summary><div class="grp">
 <div class="chips" id="bag"></div>
@@ -335,7 +336,9 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
 <style>
 /* phone and portrait tablet: an app screen. Title on one line, the grid fills 85% of the height with the
    readout and playback on it, one line of results under it, and settings and results as panels on demand. */
-.appnav,.ihead,.shead,.sbar{display:none}
+.appnav,.ihead,.shead,.sbar,#drawBtn{display:none}
+#drawBtn{position:absolute;z-index:4;top:4px;left:4px;width:36px;height:36px;border-radius:10px;border:0;background:var(--accent);color:#fff;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+body.set-open #drawBtn{background:var(--turf2)}
 @media(max-width:900px){
   .top{flex-wrap:nowrap;align-items:center;gap:6px;padding:3px 6px 3px 12px}
   .top h1{flex:1;min-width:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -359,21 +362,33 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
   .transport .tbtns button{color:#f2f6ef;border-color:rgba(242,246,239,.3);min-height:34px;padding:0 10px;font-size:13px}
   .transport .tbtns .pl{color:#fff}
   #dial{width:50px;height:50px}.tl{height:24px;margin:0 6px}
-  .tcard{position:absolute;z-index:3;left:6px;right:6px;bottom:calc(var(--tb, 0px) + 10px);box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  .tcard{position:absolute;z-index:3;left:calc(6px + var(--dl, 0px));right:6px;bottom:calc(var(--tb, 0px) + 10px);box-shadow:0 6px 24px rgba(0,0,0,.4)}
   .sbar{display:flex;align-items:center;gap:12px;width:100%;margin-top:3px;min-height:31px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font:500 14px Barlow,sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer;text-align:left}
   .sbar b{color:var(--ink);font:700 16px "Barlow Condensed",sans-serif}
   .sbar i{margin-left:auto;font-style:normal;font-size:22px;color:var(--ink)}
-  /* settings sheet */
-  .ctlcol{position:fixed;z-index:20;left:0;right:0;bottom:0;top:auto;height:56vh;height:56dvh;max-height:none;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .22s ease;visibility:hidden}
+  /* controls: a panel over the left third of the grid; the throw keeps looping in the other two thirds */
+  .ctlcol{position:fixed;z-index:20;top:var(--dt,60px);left:var(--dx,8px);width:var(--dw,33vw);height:var(--dh,60vh);max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.45);transform:translateX(calc(-100% - 20px));visibility:hidden;transition:transform .2s ease,visibility .2s}
   body.set-open .ctlcol{transform:none;visibility:visible}
-  .ctl{border:0;border-radius:0}
-  .shead{display:flex;position:sticky;top:0;z-index:3;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 8px 16px;background:var(--panel);border-bottom:1px solid var(--line);font:700 20px "Barlow Condensed",sans-serif}
-  .grab{position:absolute;left:50%;top:4px;width:42px;height:4px;margin-left:-21px;border-radius:2px;background:var(--line)}
-  .done{min-height:40px;padding:0 18px;border-radius:20px;border:0;background:var(--turf2);color:#fff;font:700 15px Barlow,sans-serif;cursor:pointer}
-  .ctl summary{padding:10px 16px;min-height:44px}
-  .grp{padding:0 12px 10px;gap:8px}
-  body.set-open .view{height:calc(44vh - 98px);height:calc(44dvh - 98px)}
-  body.set-open .transport,body.set-open .tcard,body.set-open .sbar{display:none}
+  .ctl{border:0;border-radius:0;background:transparent}
+  .shead{display:flex;position:sticky;top:0;z-index:3;align-items:center;justify-content:space-between;gap:6px;padding:6px 6px 6px 10px;background:var(--panel);border-bottom:1px solid var(--line);font:700 15px "Barlow Condensed",sans-serif}
+  .grab{display:none}
+  .done{min-height:32px;padding:0 12px;border-radius:16px;border:0;background:var(--turf2);color:#fff;font:700 13px Barlow,sans-serif;cursor:pointer}
+  .ctl summary{padding:6px 10px;min-height:36px;font-size:15px}
+  .grp{padding:0 7px 8px;gap:6px}
+  .ctl .chips{gap:4px}.ctl .chips button{min-height:30px;padding:0 8px;font-size:12px;max-width:100%;white-space:normal;line-height:1.1;text-align:left}
+  .nums4{grid-template-columns:1fr 1fr!important;gap:6px}
+  /* compact rows: name on top, then minus, the number, plus; a thin bar shows the level */
+  .ctl .srow{touch-action:pan-y;cursor:ew-resize;position:relative;grid-template-columns:34px minmax(0,1fr) 34px;grid-template-rows:auto 34px;gap:1px 3px;padding-bottom:5px}
+  .ctl .pill{display:contents}
+  .ctl .pill .plab{grid-column:1/-1;grid-row:1;font:600 11px/1.2 Barlow,sans-serif;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctl .pill output{grid-column:2;grid-row:2;align-self:center;justify-self:center;text-align:center;font:700 16px/1 "Barlow Condensed",sans-serif;cursor:ew-resize;touch-action:pan-y;max-width:100%;overflow-wrap:anywhere}
+  .ctl .pfill{position:absolute;left:0;top:auto;bottom:0;height:3px;border-radius:2px}
+  .ctl .stp[data-d="-1"]{grid-column:1;grid-row:2}.ctl .stp[data-d="1"]{grid-column:3;grid-row:2}
+  .ctl .stp{width:34px;height:34px;font-size:20px;border-radius:9px}
+  .ctl .nstep .stp{width:100%;height:30px}
+  #drawBtn{display:flex}
+  .hud{left:46px}
   /* results and tips */
   .info{position:fixed;z-index:25;inset:0;overflow:auto;overscroll-behavior:contain;background:var(--bg);padding:0 10px 24px;display:none;align-content:start}
   body.info-open .info{display:grid}
@@ -392,23 +407,29 @@ select,input[type=text]{width:100%;min-height:44px;font:16px Barlow,sans-serif;b
   .vtabs .g:first-child{display:none}
   .vtabs .g{font-size:8px;margin:0 0 0 3px;padding-left:5px;border-left:1px solid var(--line);letter-spacing:.02em}
   .vtabs button{min-height:30px;padding:0 6px;font-size:11px;flex:0 0 auto}
-  .hud{top:4px;left:4px;right:4px;gap:3px;font-size:11px}.hud span{padding:1px 6px}
+  .hud{top:4px;left:42px;right:4px;gap:3px;font-size:11px}.hud span{padding:1px 6px}
   .transport{left:4px;right:4px;bottom:4px;gap:6px;padding:4px 6px}
   #dial{width:42px;height:42px}.tl{height:20px;margin:0 4px}
   .transport .tbtns{gap:4px}.transport .tbtns button{min-height:30px;padding:0 9px;font-size:12px}
-  .tcard{left:4px;right:4px;padding:6px 8px;gap:4px}.tcard .tt{font-size:11px}.tcard .tbig{font-size:16px}.tcard .tsm{font-size:11px}
+  .tcard{left:calc(4px + var(--dl, 0px));right:4px;padding:6px 8px;gap:4px}.tcard .tt{font-size:11px}.tcard .tbig{font-size:16px}.tcard .tsm{font-size:11px}
   .tcard button{min-height:30px;padding:0 9px;font-size:12px}.tcard .seg button{min-height:28px;font-size:11px;padding:0 8px}.tcard .x{width:30px}
   .sbar{min-height:28px;gap:9px;padding:0 10px;font-size:11px}.sbar b{font-size:13px}.sbar i{font-size:17px}
-  .ctlcol{height:56vh;height:56dvh}
   .shead{font-size:16px;padding:8px 10px 6px 14px}.done{min-height:34px;padding:0 14px;font-size:13px}
   .ctl summary{font-size:15px;padding:7px 14px;min-height:38px}
   .grp{padding:0 10px 8px;gap:6px}
   .chip,.chips button{font-size:12px;min-height:32px;padding:0 10px}
-  .pill{height:38px;padding:8px 12px 0;gap:8px}.pill output{font-size:17px}.pill .plab{font-size:11px}
-  .srow{grid-template-columns:minmax(0,1fr) 40px 40px;gap:3px}.stp{width:40px;height:38px;font-size:20px}
   .nums4 input{font-size:16px;min-height:36px}.nums4 label{font-size:11px}.nstep .stp{height:30px}
   #ctl .small,.grp .small{font-size:11px}
   .ihead{font-size:18px}.info .stat b{font-size:22px}
+  /* narrow panel: name, then the whole number, then minus and plus side by side under it, so nothing is cut off */
+  .ctl .srow{grid-template-columns:1fr 1fr;grid-template-rows:auto auto 30px;gap:1px 4px}
+  .ctl .pill .plab{grid-column:1/-1;grid-row:1;font-size:10px}
+  .ctl .pill output{grid-column:1/-1;grid-row:2;justify-self:start;text-align:left;font-size:16px;line-height:1.1;padding:1px 0 3px}
+  .ctl .stp[data-d="-1"]{grid-column:1;grid-row:3}.ctl .stp[data-d="1"]{grid-column:2;grid-row:3}
+  .ctl .stp{width:100%;height:30px;font-size:18px}
+  .shead{padding:4px 4px 4px 8px}.shead b{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.done{min-height:28px;padding:0 9px;font-size:11px}
+  .ctl summary{font-size:13px;padding:5px 8px;min-height:32px}
+  .grp{padding:0 6px 6px}
 }
 @media (prefers-reduced-motion:reduce){.ctlcol{transition:none}}
 </style>
@@ -461,9 +482,10 @@ ALLROWS.forEach(([k]) => $('r_' + k).addEventListener('input', e => setRow(k, +e
 // Only a clearly sideways drag changes the value, and it moves from the current value by how far you slide.
 { let d = null;
   document.addEventListener('pointerdown', e => {
-    const pill = e.target.closest('.pill'); if (!pill || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const row = e.target.closest('.srow'); if (!row || e.target.closest('.stp') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const pill = row.querySelector('.pill');
     const inp = pill.querySelector('input'), k = inp.id.slice(2), r = ALLROWS.find(q => q[0] === k);
-    d = { pill, k, r, id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: S[k], w: pill.getBoundingClientRect().width, on: false };
+    d = { pill, k, r, id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: S[k], w: Math.max(240, pill.getBoundingClientRect().width), on: false };
   });
   document.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return;
@@ -471,14 +493,14 @@ ALLROWS.forEach(([k]) => $('r_' + k).addEventListener('input', e => setRow(k, +e
     if (!d.on) {
       if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { d = null; return; }   // a scroll
       if (Math.abs(dx) < 12 || Math.abs(dx) < 1.6 * Math.abs(dy)) return;           // not sure yet
-      d.on = true; d.x0 = e.clientX; d.pill.classList.add('drag'); try { d.pill.setPointerCapture(e.pointerId); } catch (er) {}
+      d.on = true; d.x0 = e.clientX; d.pill.closest('.srow').classList.add('drag'); try { d.pill.closest('.srow').setPointerCapture(e.pointerId); } catch (er) {}
     }
     e.preventDefault();
     const [, , a, b, st] = d.r, span = (b - a) * (e.pointerType === 'mouse' ? 1 : 0.8);
     let v = clamp(Math.round((d.v0 + (e.clientX - d.x0) / d.w * span) / st) * st, a, b);
     if (+v.toFixed(3) !== S[d.k]) setRow(d.k, +v.toFixed(3));
   }, { passive: false });
-  const end = e => { if (d && e.pointerId === d.id) { d.pill.classList.remove('drag'); d = null; } };
+  const end = e => { if (d && e.pointerId === d.id) { d.pill.closest('.srow').classList.remove('drag'); d = null; } };
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, end, true));
 }
 // taps step by the slider's own step (bigger for spin and wind direction); hold repeats and speeds up
@@ -592,8 +614,8 @@ function drawTop() {
   for (const s of pts) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y1 = Math.max(y1, s.y); }
   y1 = Math.min(1100, y1 * 1.18); x0 -= 15; x1 += 15;  // headroom so a spot past the flight can be tapped
   const padX = 34, padTop = 34 + INS.t, padBot = 34 + INS.b;
-  const sc = Math.min((W - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
-  const cx = W / 2 - ((x0 + x1) / 2) * sc;
+  const LI = INS.l, sc = Math.min((W - LI - 2 * padX) / (x1 - x0 + 20), (H - padTop - padBot) / (y1 + 15));
+  const cx = LI + (W - LI) / 2 - ((x0 + x1) / 2) * sc;
   const X = x => cx + x * sc, Y = y => H - padBot - y * sc;
   topMap = { cx, sc, H, padBot };
   const narrow = W < 520;
@@ -618,7 +640,7 @@ function drawTop() {
     + `<polyline points="${sug.segs.map(s => X(s.x) + ',' + Y(s.y)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>`;
   if (S.tgt) { const tx = X(S.tgt.x), ty = Y(S.tgt.y), rr = Math.max(9, (tsol ? tsol.tol : 5) * sc);
     o += `<circle cx="${tx}" cy="${ty}" r="${rr}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2"/><path d="M${tx - 14} ${ty}h28M${tx} ${ty - 14}v28" stroke="#fff" stroke-width="2.5"/><circle cx="${tx}" cy="${ty}" r="4" fill="var(--accent)" stroke="#fff" stroke-width="1.5"/>`; }
-  else o += `<text x="10" y="${H - 10 - INS.b}" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
+  else o += `<text x="${10 + INS.l}" y="${H - 10 - INS.b}" fill="#f2f6ef" fill-opacity=".85" font-size="14" font-weight="600" font-family="'Barlow Condensed',sans-serif">Tap the field to set a target</text>`;
   // the flight: short segments coloured by lean (air) or by contact mode, width by speed
   const sg = flight.segs, vmax = Math.max(...sg.map(s => s.speed), 1);
   for (let i = 1; i < sg.length; i++) {
@@ -659,7 +681,7 @@ function drawTop() {
   svg.innerHTML = o;
 }
 let topMap = null;
-const INS = { t: 0, b: 0 };  // phone layout: the readout and playback sit on the grid; drawings keep clear of them
+const INS = { t: 0, b: 0, l: 0 };  // phone layout: the readout and playback sit on the grid; drawings keep clear of them
 function sampleAt(t) { const sg = flight.segs; let i = sg.findIndex(s => s.t >= t); if (i < 0) i = sg.length - 1; return sg[i]; }
 
 /* ---------- side view ---------- */
@@ -668,7 +690,7 @@ function drawSide(svg = $('side'), big = false) {
   const sg = flight.segs, gs = ghost ? ghost.segs : [];
   const xmax = Math.max(100, ...sg.map(s => s.along), ...gs.map(s => s.along)), hmax = Math.max(10, ...sg.map(s => s.z), ...gs.map(s => s.z), 0);
   const hmin = Math.min(0, ...sg.map(s => s.z), ...gs.map(s => s.z));
-  const pl = 34, pb = 22 + (big ? INS.b : 0), pt = 10 + (big ? INS.t : 0), X = v => pl + v / xmax * (W - pl - 10), Y = v => H - pb - (v - hmin) / (hmax - hmin + 2) * (H - pb - pt);
+  const pl = 34 + (big ? INS.l : 0), pb = 22 + (big ? INS.b : 0), pt = 10 + (big ? INS.t : 0), X = v => pl + v / xmax * (W - pl - 10), Y = v => H - pb - (v - hmin) / (hmax - hmin + 2) * (H - pb - pt);
   let o = '';
   const sy = niceStep(hmax - hmin, H / 1.4); for (let v = Math.ceil(hmin / sy) * sy; v <= hmax; v += sy) o += `<line x1="${pl}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 5}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
   const sx = niceStep(xmax, W); for (let v = 0; v <= xmax; v += sx) o += `<text x="${X(v)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${v}</text>`;
@@ -972,16 +994,16 @@ function drawFV(svg, view, p, idx) {
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H || !rig) return;
   const r = rig, k = r.k, PR = q => projectQ(view, q, r), above = view === 'above';
   const nLab = above ? 2 : view === 'side' || view === 'behind' || view === 'front' ? 2 : 1;
-  const top0 = INS.t, topRes = INS.t + 22 + nLab * 25, bot = INS.b;
+  const top0 = INS.t, topRes = INS.t + 22 + nLab * 25, bot = INS.b, LX = INS.l, WW = W - INS.l, MX = LX + WW / 2;
   let sc, X, Y, cu = 0;
   if (above) {
-    const b = r.bounds; sc = Math.min((W - 40) / (b[2] - b[0] + 1), (H - topRes - 20 - bot) / (b[3] - b[1] + 1));
-    const ox = W / 2 - (b[0] + b[2]) / 2 * sc, oy = (topRes + H - 20 - bot) / 2 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
+    const b = r.bounds; sc = Math.min((WW - 40) / (b[2] - b[0] + 1), (H - topRes - 20 - bot) / (b[3] - b[1] + 1));
+    const ox = MX - (b[0] + b[2]) / 2 * sc, oy = (topRes + H - 20 - bot) / 2 + (b[1] + b[3]) / 2 * sc; X = u => ox + u * sc; Y = v => oy - v * sc;
   } else {
     const span = view === 'side' ? Math.max(6.8 * k, r.sideU[1] - r.sideU[0] + 1.4 * k) : 6.8 * k;
-    sc = Math.min((H - 40 - bot - topRes) / (6.9 * k), W / span);
+    sc = Math.min((H - 40 - bot - topRes) / (6.9 * k), WW / span);
     cu = view === 'side' ? PR(p.P)[0] + ((r.sideU[0] + r.sideU[1]) / 2 - PR(p.P)[0]) * smooth((p.ph - 0.2) / 0.25) : r.meanU[view];
-    const gy = H - 40 - bot; X = u => W / 2 + (u - cu) * sc; Y = v => gy - v * sc;
+    const gy = H - 40 - bot; X = u => MX + (u - cu) * sc; Y = v => gy - v * sc;
   }
   const P2 = q => { const a = PR(q); return [X(a[0]), Y(a[1]), a[2]]; };
   let o = '';
@@ -1005,7 +1027,7 @@ function drawFV(svg, view, p, idx) {
     const gy = Y(0);
     o += `<rect width="${W}" height="${H}" fill="#12201a"/><rect x="0" y="${gy}" width="${W}" height="${H - gy}" fill="#1d5a36"/><line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="#f2f6ef" stroke-opacity=".5"/>`;
     if (view === 'side') {
-      const u0 = Math.floor(cu - W / 2 / sc), u1 = Math.ceil(cu + W / 2 / sc);
+      const u0 = Math.floor(cu - (MX) / sc), u1 = Math.ceil(cu + (W - MX) / sc);
       for (let u = u0; u <= u1; u++) { const big = u % 5 === 0; o += `<line x1="${X(u)}" x2="${X(u)}" y1="${gy}" y2="${gy + (big ? 10 : 5)}" stroke="#f2f6ef" stroke-opacity=".6"/>`; if (big && u) o += `<text x="${X(u)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" fill-opacity=".75" font-size="12" ${FONT}>${u} ft</text>`; }
       o += `<line x1="${X(0)}" x2="${X(0)}" y1="${gy + 12}" y2="18" stroke="#f2f6ef" stroke-opacity=".18" stroke-dasharray="3 5"/><text x="${X(0)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" font-size="12" font-weight="700" ${FONT}>release</text>`;
     } else o += `<line x1="${X(0)}" x2="${X(0)}" y1="${gy}" y2="${gy + 12}" stroke="#f2f6ef" stroke-opacity=".7"/><text x="${X(0)}" y="${gy + 22}" text-anchor="middle" fill="#f2f6ef" fill-opacity=".8" font-size="12" ${FONT}>throw line</text>`;
@@ -1077,8 +1099,8 @@ function drawFV(svg, view, p, idx) {
     const dt = rig.timeOf(p.ph) - rig.timeOf(FREL);
     const when = Math.abs(dt) < 0.004 ? 'release' : fmt(Math.abs(dt), 2) + ' s ' + (dt < 0 ? 'before' : 'after') + ' release';
     const chips = [phaseName(p.ph), when === 'release' ? '' : when, 'knee ' + fmt(sup) + '°', 'hinge ' + fmt(p.hg) + '°', 'hips ahead ' + fmt(Math.abs(p.yc - p.yh)) + '°'];
-    let x = 8, y = H - 12 - bot; const rows = [];
-    chips.filter(Boolean).forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8; y -= 25; } rows.push([x, y, c]); x += w + 5; });
+    let x = 8 + LX, y = H - 12 - bot; const rows = [];
+    chips.filter(Boolean).forEach(c => { const w = c.length * 7.3 + 12; if (x + w > W - 8) { x = 8 + LX; y -= 25; } rows.push([x, y, c]); x += w + 5; });
     rows.forEach(([x2, y2, c], i) => o += flabel(x2, y2, c, { col: i === 0 ? '#ff7a52' : '#f2f6ef' }));
   }
   svg.innerHTML = o;
@@ -1256,16 +1278,22 @@ const APP = matchMedia('(max-width: 900px)');
 function fitView() {
   const v = $('view');
   if (!APP.matches) { if (v.style.height) v.style.height = ''; return; }
-  const setOpen = document.body.classList.contains('set-open');
-  const room = setOpen ? Math.round(innerHeight * 0.44) : innerHeight;
-  const bottom = $('stagecol').getBoundingClientRect().bottom + scrollY + (setOpen ? 2 : 4);
+  const room = innerHeight;
+  const bottom = $('stagecol').getBoundingClientRect().bottom + scrollY + 4;
   const want = Math.max(150, Math.floor(room - (bottom - v.offsetHeight)));
   if (Math.abs(want - v.offsetHeight) > 1) v.style.height = want + 'px';
 }
 function measureInsets() {
   fitView();
-  if (!APP.matches) { INS.t = INS.b = 0; return; }
+  if (!APP.matches) { INS.t = INS.b = INS.l = 0; return; }
   const tr = document.querySelector('.transport'), on = tr.offsetParent !== null;
+  const vr = $('view').getBoundingClientRect(), open = document.body.classList.contains('set-open');
+  const dw = Math.round(Math.min(360, Math.max(128, vr.width / 3))), dt = vr.top + 44;
+  const cs = $('ctlcol').style;
+  cs.setProperty('--dt', dt + 'px'); cs.setProperty('--dx', (vr.left + 4) + 'px'); cs.setProperty('--dw', dw + 'px');
+  cs.setProperty('--dh', Math.max(160, vr.bottom - dt - (on ? tr.offsetHeight + 10 : 6)) + 'px');
+  INS.l = open ? dw + 6 : 0;
+  $('vwrap').style.setProperty('--dl', INS.l + 'px');
   const tc = $('tcard'); INS.t = $('hud').offsetHeight + 10; INS.b = (on ? tr.offsetHeight + 12 : 6) + (tc.offsetParent !== null && tc.offsetHeight ? tc.offsetHeight + 4 : 0);
   $('vwrap').style.setProperty('--tb', (on ? tr.offsetHeight + 6 : 0) + 'px');
 }
@@ -1323,7 +1351,7 @@ $('guide').querySelector('.gnav').addEventListener('click', e => { const a = e.t
 // phone panels: settings slide up over the lower half (the grid shrinks to stay fully in view above them);
 // results and tips open full screen. Done closes either one.
 const panel = (cls, on) => { document.body.classList.toggle(cls, on); requestAnimationFrame(() => { if (flight) frame(); }); };
-$('openSet').onclick = () => { panel('info-open', false); panel('set-open', !document.body.classList.contains('set-open')); };
+$('openSet').onclick = $('drawBtn').onclick = () => { panel('info-open', false); panel('set-open', !document.body.classList.contains('set-open')); };
 $('closeSet').onclick = () => panel('set-open', false);
 $('openInfo').onclick = $('sbar').onclick = () => { panel('set-open', false); panel('info-open', true); requestAnimationFrame(drawAll); };
 $('closeInfo').onclick = () => panel('info-open', false);
